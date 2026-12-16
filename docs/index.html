@@ -30,6 +30,7 @@
       <a id="notion-link" class="icon-btn" aria-label="Notion" title="Notion" href="https://app.notion.com/p/3f879ed2087381a99750c654a4aa4186" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M9 16V8l6 8V8"/></svg></a>
       <a id="hevy-link" class="icon-btn" aria-label="Hevy" title="Hevy" href="https://hevy.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg></a>
     </nav>
+    <button type="button" id="open-settings-btn" class="icon-btn settings-btn" aria-label="設定" title="設定" aria-haspopup="dialog" aria-controls="course-settings-dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><i id="course-settings-dot" class="draft-dot settings-dot" hidden aria-hidden="true"></i></button>
   </div>
 </header>
 <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
@@ -82,10 +83,6 @@
     </section>
   </div>
 </main>
-<footer class="site-foot muted">
-  <a href="#" id="reset-key" title="重設 APP_KEY / API 位址">重設連線</a>
-  <span id="mode"></span>
-</footer>
 <nav id="tabs" class="tabs" aria-label="主導覽">
   <button type="button" data-t="today" aria-selected="true">現在</button>
   <button type="button" data-t="lessons">進度</button>
@@ -117,8 +114,15 @@
 
 <dialog id="course-settings-dialog" class="fc-dialog course-settings-dialog" aria-labelledby="course-settings-title">
   <div class="fc-dh">
-    <h2 id="course-settings-title">課程設定</h2>
+    <h2 id="course-settings-title">設定</h2>
     <button type="button" class="text-btn" id="course-settings-close">關閉</button>
+  </div>
+  <div class="settings-connection">
+    <div class="settings-conn-info">
+      <span class="settings-conn-label">連線狀態</span>
+      <span id="mode" class="muted"></span>
+    </div>
+    <button type="button" id="reset-key" class="ghost settings-reset" title="重設 APP_KEY / API 位址">重設連線</button>
   </div>
   <div id="course-settings-meta" class="settings-meta"></div>
   <section id="reschedule-card" class="reschedule-card" aria-label="進度重排待審" hidden></section>

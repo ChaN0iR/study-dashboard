@@ -216,15 +216,12 @@ test('課程進度顯示實際完成數，選課與課程設定為獨立按鈕�
   assert.equal(root.children.find(node => node.className === 'achievement-metrics'), undefined);
   assert.doesNotMatch(root.textContent, /XP|資料狀態與說明|積分計算規則/);
   const selector = root.children.find(node => node.className === 'course-selection');
-  const [bar, content] = selector.children;
-  const button = bar.children.find(node => node.attrs.id === 'course-selection-toggle');
-  const settings = bar.children.find(node => node.attrs.id === 'open-course-settings');
+  const [button, content] = selector.children;
   assert.equal(button.tag, 'button');
   assert.equal(button.textContent, '選擇課程去完成');
   assert.equal(button.attrs.type, 'button');
   assert.equal(button.attrs['aria-controls'], content.attrs.id);
   assert.equal(button.attrs['aria-expanded'], 'false');
-  assert.equal(settings.textContent, '課程設定');
   assert.equal(content.hidden, true);
   click(button);
   assert.equal(content.hidden, false);

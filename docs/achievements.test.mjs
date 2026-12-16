@@ -192,11 +192,10 @@ test('混合完整及缺失統計時，摘要只列實際載入課次而非混�
   assert.equal(data.complete, false); assert.equal(data.total, 1); assert.equal(data.done, 1);
   assert.equal(data.rows.find((g) => g.course === '普化').total, 20);
 });
-test('示範模式標示精簡且不渲染合成 XP 介面', () => {
+test('示範模式首頁不顯示雜訊文案且不渲染合成 XP 介面', () => {
   const { api, nodes } = harness({ tasks: [task()], courseStats: [{ course: '普化', total: 2, done: 1 }] }, '?demo=1');
   api.renderLessons();
-  assert.match(nodes.get('achievement-summary').textContent, /示範資料/);
-  assert.doesNotMatch(nodes.get('achievement-summary').textContent, /XP/);
+  assert.doesNotMatch(nodes.get('achievement-summary').textContent, /XP|示範資料/);
   assert.doesNotMatch(nodes.get('lessons').textContent, /XP/);
 });
 

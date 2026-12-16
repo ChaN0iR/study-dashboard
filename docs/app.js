@@ -804,13 +804,7 @@
         content.hidden = !courseSelectionOpen;
         button.setAttribute("aria-expanded", String(courseSelectionOpen));
       } }, "選擇課程去完成");
-    const settingsBtn = el("button", { id: "open-course-settings", type: "button", class: "ghost course-settings-button",
-      "aria-haspopup": "dialog", "aria-controls": "course-settings-dialog", onclick: () => {
-        const dialog = $("course-settings-dialog");
-        if (dialog && !dialog.open) dialog.showModal();
-      } }, "課程設定", el("i", { id: "course-settings-dot", class: "draft-dot", hidden: true, "aria-hidden": "true" }));
-    const bar = el("div", { class: "course-footer-actions" }, button, settingsBtn);
-    const box = el("div", { class: "course-selection" }, bar, content);
+    const box = el("div", { class: "course-selection" }, button, content);
     if (courses.tasks.length) content.append(el("h3", {}, "課程任務"), el("ul", { class: "list" }, courses.tasks.map((t) => taskItem(t))));
     if (courses.lessons.length) content.append(el("h3", {}, "課次"), el("ul", { class: "list" }, courses.lessons.map(lessonChoiceItem)));
     if (!courses.tasks.length && !courses.lessons.length) content.append(el("p", { class: "progress-status", role: "status" }, courses.status));
@@ -841,7 +835,7 @@
             el("i", { style: `width:${assignedPct}%` }))]
         : []));
     }
-    const statusText = DEMO ? "示範資料"
+    const statusText = DEMO ? ""
       : !verified ? "資料未驗證，請重新載入"
       : (pendingTaskWrites.size || pendingLessonWrites.size) ? "儲存確認中…"
       : "";
@@ -867,7 +861,7 @@
         el("button", { class: "chk", role: "checkbox", "aria-checked": String(l.done), "aria-label": l.done ? "取消完成" : "標記完成", disabled: pendingLessonWrites.has(l.id), onclick: () => toggleLesson(l) }),
         el("div", { class: "t" }, l.title, el("div", { class: "meta" }, [l.subject, l.minutes ? `${l.minutes} 分` : null, l.due ? "該複習" : null].filter(Boolean).join("　")))));
     }
-    $("lessons").replaceChildren(...(rows.length ? rows : [el("li", { class: "empty" }, "尚無已設定課程，可到「課程設定」查看已載入項目")]));
+    $("lessons").replaceChildren(...(rows.length ? rows : [el("li", { class: "empty" }, "尚無已設定課程，可點右上角「設定」查看")]));
 
     // Populate Course Settings dialog with loaded stats, exam-date source, and unassigned courses.
     const metaBox = $("course-settings-meta");
@@ -944,7 +938,7 @@
     const submit = $("connection-submit");
     let attempt;
 
-    $("reset-key").onclick = (event) => { event.preventDefault(); openConnection(); };
+    $("reset-key").onclick = (event) => { event.preventDefault(); $("course-settings-dialog")?.close(); openConnection(); };
     $("connection-cancel").onclick = () => dialog.close();
     dialog.addEventListener("close", () => {
       attempt?.abort();
@@ -1088,7 +1082,7 @@
   // ---------- init ----------
   function init() {
     $("n-subject").append(...C.SUBJECTS.map((s) => el("option", { value: s }, s)));
-    $("mode").textContent = DEMO ? "示範模式" : "";
+    $("mode").textContent = DEMO ? "示範模式" : localStorage.getItem("appKey") ? "已連線" : "尚未連線";
     const taskDetailDialog = $("task-detail-dialog");
     $("task-detail-close").onclick = () => taskDetailDialog.close();
     taskDetailDialog.addEventListener("click", (e) => { if (e.target === taskDetailDialog) taskDetailDialog.close(); });
@@ -1104,6 +1098,7 @@
     if ($("note-close")) $("note-close").onclick = () => noteDialog?.close();
     noteDialog?.addEventListener("click", (e) => { if (e.target === noteDialog) noteDialog.close(); });
     const settingsDialog = $("course-settings-dialog");
+    if ($("open-settings-btn")) $("open-settings-btn").onclick = () => { if (settingsDialog && !settingsDialog.open) settingsDialog.showModal(); };
     if ($("course-settings-close")) $("course-settings-close").onclick = () => settingsDialog?.close();
     settingsDialog?.addEventListener("click", (e) => { if (e.target === settingsDialog) settingsDialog.close(); });
     

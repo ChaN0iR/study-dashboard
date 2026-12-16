@@ -80,9 +80,11 @@ a{color:inherit}
 .top-right{
   display:flex;
   align-items:center;
-  gap:10px;
+  gap:8px;
   flex:none;
 }
+.settings-btn{position:relative}
+.settings-dot{position:absolute;top:6px;right:6px}
 .note-trigger{
   display:inline-flex;
   align-items:center;
@@ -666,27 +668,33 @@ textarea{resize:vertical}
 .lesson .meta{font-size:12px;color:var(--mut);margin-top:1px}
 
 .course-selection{margin-top:16px;padding-top:14px;border-top:1px solid var(--line-subtle)}
-.course-footer-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.course-selection-button,.course-settings-button{
+.course-selection-button{
+  width:100%;
   min-height:36px;
   color:var(--mut);
   border-color:var(--line);
 }
-.course-selection-button{width:100%}
-.course-settings-button{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  white-space:nowrap;
-}
-.course-selection-button:hover,.course-settings-button:hover{color:var(--fg)}
+.course-selection-button:hover{color:var(--fg)}
 #course-selection-content{margin-top:12px}
 #course-selection-content h3{margin:10px 0 4px;font-size:11px;font-weight:600;color:var(--mut);letter-spacing:.05em}
 #course-selection-content h3:first-child{margin-top:0}
 .progress-status{margin:8px 0 0;font-size:11px;color:var(--mut)}
 
 .note-dialog,.course-settings-dialog{width:min(500px,92vw)}
+.settings-connection{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  margin-bottom:14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--soft);
+}
+.settings-conn-info{display:flex;flex-direction:column;gap:2px}
+.settings-conn-label{font-size:12px;font-weight:600;color:var(--fg)}
+.settings-reset{min-height:32px;padding:0 12px;font-size:12px;background:var(--surface)}
 .settings-meta{display:flex;flex-direction:column;gap:4px}
 .settings-line{margin:0;font-size:12px;line-height:1.55;color:var(--mut)}
 .settings-section{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-subtle)}
@@ -716,20 +724,6 @@ textarea{resize:vertical}
 .reschedule-note{margin:6px 0 0;font-size:11px;line-height:1.55;color:var(--mut)}
 .reschedule-conflict{margin:8px 0 0;padding-left:8px;border-left:2px solid var(--signal);font-size:12px;color:var(--fg)}
 .reschedule-approve{width:100%;margin-top:10px;min-height:36px;border-color:color-mix(in srgb,var(--fg) 26%,var(--line))}
-
-/* Footer */
-.site-foot{
-  max-width:1040px;
-  margin:0 auto;
-  padding:4px 24px 32px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  font-size:12px;
-}
-.site-foot a{color:var(--mut);text-decoration:none}
-.site-foot a:hover{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
 
 /* Mobile tabs */
 .tabs{display:none}
@@ -796,15 +790,17 @@ textarea{resize:vertical}
 /* Mobile responsive */
 @media(max-width:899px){
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-  .top{padding:max(14px,env(safe-area-inset-top)) 14px 8px;gap:8px}
+  .top{padding:max(14px,env(safe-area-inset-top)) 14px 8px;gap:6px}
   .brand h1{font-size:18px;gap:6px}
   .top .dl{display:none}
   .top .ds{display:inline}
   .countdown{font-size:12px}
   .note-trigger{display:none}
+  .top-right{gap:2px}
   .top-actions{gap:2px}
-  .icon-btn{width:34px;height:34px;border-radius:8px}
+  .icon-btn{width:32px;height:32px;border-radius:8px}
   .icon-btn svg{width:18px;height:18px}
+  .settings-dot{top:4px;right:4px}
 
   .banner{margin:0 14px 10px}
   .layout{display:block;padding:6px 14px 12px}
@@ -825,7 +821,6 @@ textarea{resize:vertical}
   main [data-tab]{display:none}
   body[data-tab="today"] main [data-tab="today"],
   body[data-tab="lessons"] main [data-tab="lessons"]{display:block}
-  footer.site-foot{padding:4px 16px 16px}
 
   input,textarea,select,.note-row #n-title,.note-content #n-points{font-size:16px}
   .note-row #n-subject{height:34px;min-height:34px;line-height:34px;font-size:14px}
@@ -861,10 +856,10 @@ textarea{resize:vertical}
 }
 
 @media(max-width:360px){
-  .top{padding-inline:10px;gap:6px}
-  .brand h1{font-size:17px}
-  .icon-btn{width:30px;height:30px}
-  .icon-btn svg{width:17px;height:17px}
+  .top{padding-inline:10px;gap:4px}
+  .brand h1{font-size:16px}
+  .icon-btn{width:28px;height:28px}
+  .icon-btn svg{width:16px;height:16px}
 }
 
 @media(prefers-reduced-motion:reduce){
