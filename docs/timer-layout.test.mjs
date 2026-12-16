@@ -90,12 +90,8 @@ const cssChecks = String.raw`
     else { focus.classList.remove('is-running', 'is-choosing'); subj.hidden = true; heading.textContent = '專注'; time.textContent = '0:00:00'; }
     shortcutChecks();
     check(visible(heading) && visible(hist) && visible(time), 'timer controls must remain visible');
-    if (innerWidth >= 900) {
-      check(box(heading).right < box(time).left, 'desktop timer label and clock should align horizontally without overlap');
-      check(box(hist).left >= box(main).right - 1, 'desktop history button should sit cleanly beside main timer');
-    } else {
-      check(center(box(time), box(main)), 'mobile clock is not centered inside main control');
-    }
+    check(box(heading).right < box(time).left, 'timer label and clock should align horizontally without overlap');
+    check(box(hist).left >= box(main).right - 1, 'history button should sit cleanly beside main timer');
     check(box(main).width <= innerWidth + 1 && box(focus).right <= innerWidth + 1, 'timer overflows viewport');
     check(!overlap(box(heading), box(hist)), 'timer label overlaps history button');
     if (state === 'picker') {
@@ -108,7 +104,7 @@ const cssChecks = String.raw`
     }
     check(document.documentElement.scrollWidth <= innerWidth + 1, 'page has horizontal overflow');
   };
-  document.body.dataset.tab = 'focus';
+  document.body.dataset.tab = 'today';
   $('date').textContent = '2026-10-18　Sun';
   $('countdown').textContent = '倒數 153 天';
   window.__timerTestState = state => assertState(state);

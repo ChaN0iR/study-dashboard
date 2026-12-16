@@ -55,7 +55,7 @@ with sync_playwright() as p:
       else: r.abort()
     page.route('**/*', route)
     page.goto(origin + '/?api=' + origin, wait_until='networkidle')
-    expect(page.locator('#lesson-count')).to_have_text('1 / 10 堂 · 10%')
+    expect(page.locator('#lesson-count')).to_have_text('已完成 1 / 10 堂 · 10%')
     page.add_style_tag(content='*,*::before,*::after{animation:none!important;transition:none!important}')
     return context,page
   def shot(page,name):
@@ -74,13 +74,13 @@ with sync_playwright() as p:
     lesson_button.focus(); page.keyboard.press('Space')
     expect(lesson_button).to_have_count(0)
     expect(page.locator('#lessons')).to_contain_text('普化第01堂')
-    expect(page.locator('#lesson-count')).to_have_text('2 / 10 堂 · 20%')
+    expect(page.locator('#lesson-count')).to_have_text('已完成 2 / 10 堂 · 20%')
     assert page.writes==[['/api/lesson/lesson-1',{'done':True}]], page.writes
     if width in [1440,390]: shot(page,f'progress-completed-{width}x{height}')
     undo=page.locator('#lessons .item').filter(has_text='普化第01堂').get_by_role('checkbox')
     undo.focus(); page.keyboard.press('Space')
     expect(page.get_by_role('button',name='標記課次完成：普化第01堂',exact=True)).to_be_visible()
-    expect(page.locator('#lesson-count')).to_have_text('1 / 10 堂 · 10%')
+    expect(page.locator('#lesson-count')).to_have_text('已完成 1 / 10 堂 · 10%')
     assert page.writes[-1]==['/api/lesson/lesson-1',{'done':False}]
     assert page.locator('body').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
     assert not page.errors, page.errors

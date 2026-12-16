@@ -98,18 +98,18 @@ for (const variant of ["完成", "進行中", "微課", "文章", "missing-type"
   for (const item of out.proposal?.items || []) {
     assert.ok(APPROVED_LESSONS.some(x => x.id === item.id));
     assert.equal((Date.parse(item.before.weekStart) - Date.parse(item.after.weekStart)) / DAY, 7);
-    assert.ok(item.after.weekStart <= "2027-03-15");
+    assert.ok(item.after.weekStart <= "2027-03-08");
   }
 }
 // A destination cannot precede the current week, and dates outside the final
 // authorized week are not repaired by silently broadening proposal eligibility.
-for (const beforeDate of ["2026-10-12", "2027-03-22"]) {
+for (const beforeDate of ["2026-10-12", "2027-03-15"]) {
   const h = harness(), target = APPROVED_LESSONS.find(x => x.order === 308).id;
   h.pages.get(target).properties[P.lesson.weekStart] = date(beforeDate);
   const out = await complete(h); scenarios++;
   assert.ok(!out.proposal?.items.some(x => x.id === target));
 }
-{ const h = harness({ now: () => Date.parse("2027-03-20T02:00:00Z") }); const out = await complete(h); scenarios++; assert.equal(out.proposal, null); assert.equal(patches(h).length, 0); }
+{ const h = harness({ now: () => Date.parse("2027-03-13T02:00:00Z") }); const out = await complete(h); scenarios++; assert.equal(out.proposal, null); assert.equal(patches(h).length, 0); }
 // An in-progress same-course predecessor is not moved and blocks a descendant
 // from being placed in a week before it.
 { const h = harness(), first = minLesson().id, second = APPROVED_LESSONS.find(x => x.order === 308).id;

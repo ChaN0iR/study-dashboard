@@ -77,6 +77,34 @@ a{color:inherit}
 .top #date{margin-top:2px;font-size:12px;letter-spacing:.02em;white-space:nowrap;opacity:.85}
 .top .ds{display:none}
 
+.top-right{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex:none;
+}
+.note-trigger{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:32px;
+  padding:0 13px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--surface);
+  color:var(--fg);
+  font-size:13px;
+  font-weight:500;
+}
+.note-trigger:hover{background:var(--soft);border-color:color-mix(in srgb,var(--fg) 22%,var(--line))}
+.draft-dot{
+  display:inline-block;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--signal);
+  flex:none;
+}
 .top-actions{
   display:flex;
   align-items:center;
@@ -282,11 +310,24 @@ textarea{resize:vertical}
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
 }
+.now-main{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+}
 .now-name{
-  font-size:26px;
+  font-size:28px;
   font-weight:700;
-  letter-spacing:-.025em;
-  line-height:1.25;
+  letter-spacing:-.03em;
+  line-height:1.2;
+}
+.now-left{
+  font-size:15px;
+  font-weight:600;
+  color:var(--fg);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
 }
 .bar{
   height:3px;
@@ -346,17 +387,33 @@ textarea{resize:vertical}
 }
 
 .tasks-card .section-head{margin-bottom:8px}
-.item.task-item{gap:10px;flex-wrap:nowrap;min-height:40px}
+.item.task-item{gap:10px;flex-wrap:nowrap;min-height:42px}
+.item.task-item.task-hero-item{min-height:50px;padding:4px 0}
 .item.task-item .task-copy{display:flex;flex-direction:column;gap:2px;flex:1 1 0;min-width:0}
-.item.task-item .task-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.item.task-item .task-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;min-width:0}
 .item.task-item .task-activity{
-  font-size:15px;
-  font-weight:500;
-  line-height:1.45;
+  font-size:16px;
+  font-weight:550;
+  line-height:1.4;
   overflow-wrap:anywhere;
   cursor:pointer;
 }
+.task-duration{
+  font-size:13px;
+  color:var(--mut);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
 .item.task-item .task-activity:hover{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.task-actions{display:flex;align-items:center;gap:4px;flex:none}
+.task-start{min-height:36px;padding:0 18px;white-space:nowrap}
+.task-start.is-running{
+  border-color:color-mix(in srgb,var(--signal) 45%,var(--line));
+  background:var(--signal-soft);
+  color:var(--signal);
+  border-radius:999px;
+}
+.task-skip{font-size:12px;padding:0 8px;min-height:32px}
 .item.task-item>.ghost{
   flex:none;
   min-height:30px;
@@ -608,18 +665,32 @@ textarea{resize:vertical}
 .lesson.item{min-height:40px;padding:4px 0;border-top:0}
 .lesson .meta{font-size:12px;color:var(--mut);margin-top:1px}
 
-.course-selection{margin-top:14px;padding-top:14px;border-top:1px solid var(--line-subtle)}
-.course-selection-button{
-  width:100%;
+.course-selection{margin-top:16px;padding-top:14px;border-top:1px solid var(--line-subtle)}
+.course-footer-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.course-selection-button,.course-settings-button{
   min-height:36px;
   color:var(--mut);
   border-color:var(--line);
 }
-.course-selection-button:hover{color:var(--fg)}
+.course-selection-button{width:100%}
+.course-settings-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.course-selection-button:hover,.course-settings-button:hover{color:var(--fg)}
 #course-selection-content{margin-top:12px}
 #course-selection-content h3{margin:10px 0 4px;font-size:11px;font-weight:600;color:var(--mut);letter-spacing:.05em}
 #course-selection-content h3:first-child{margin-top:0}
 .progress-status{margin:8px 0 0;font-size:11px;color:var(--mut)}
+
+.note-dialog,.course-settings-dialog{width:min(500px,92vw)}
+.settings-meta{display:flex;flex-direction:column;gap:4px}
+.settings-line{margin:0;font-size:12px;line-height:1.55;color:var(--mut)}
+.settings-section{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-subtle)}
+.settings-section h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em}
 
 .subtle-details{margin-top:12px;padding-top:10px;border-top:1px solid var(--line-subtle);font-size:12px}
 .subtle-details summary{display:flex;align-items:center;justify-content:space-between;color:var(--mut);cursor:pointer;list-style:none;padding:4px 0}
@@ -730,39 +801,31 @@ textarea{resize:vertical}
   .top .dl{display:none}
   .top .ds{display:inline}
   .countdown{font-size:12px}
+  .note-trigger{display:none}
   .top-actions{gap:2px}
   .icon-btn{width:34px;height:34px;border-radius:8px}
   .icon-btn svg{width:18px;height:18px}
 
   .banner{margin:0 14px 10px}
-  .layout{display:block;padding:4px 14px 16px}
-  .col,.hero-surface{display:contents}
-  .card,.hero-surface>.card{
-    margin:10px 0;
-    padding:18px 16px;
-    background:var(--surface);
-    border:1px solid var(--line);
-    border-radius:16px;
-  }
-  .hero-surface>.card+.card{border-top:1px solid var(--line)}
-  .hero-surface>.focus{background:var(--surface);padding:18px 16px}
-  .hero-surface>.focus.is-running{background:color-mix(in srgb,var(--signal-soft) 55%,var(--surface))}
-
-  main [data-tab],footer[data-tab]{display:none}
-  body[data-tab="today"] main [data-tab="today"],
-  body[data-tab="focus"] main [data-tab="focus"],
-  body[data-tab="lessons"] main [data-tab="lessons"],
-  body[data-tab="notes"] main [data-tab="notes"]{display:block}
-  body[data-tab="notes"] footer.site-foot[data-tab="notes"]{display:flex;padding:8px 16px 20px}
-
-  /* Centered calm timer card on mobile Focus tab */
-  .fc-bar-row{position:relative;flex-direction:column;align-items:stretch}
-  .fc-hist{position:absolute;top:0;right:0}
-  .fc-main{flex-direction:column;align-items:center;text-align:center;padding:24px 12px 16px;gap:10px}
-  .fc-meta{align-items:center}
-  .fc-time{font-size:44px}
+  .layout{display:block;padding:6px 14px 12px}
+  .col{display:contents}
+  .hero-surface{border-radius:18px;margin:8px 0}
+  .hero-surface>.now-card{padding:18px 16px 14px}
+  .hero-surface>.tasks-card{padding:14px 16px}
+  .hero-surface>.focus{padding:12px 14px 14px 16px}
+  .achievements-card{margin:8px 0;padding:18px 16px}
+  .now-name{font-size:24px}
+  .now-left{font-size:14px}
+  .item.task-item.task-hero-item{flex-wrap:wrap;row-gap:10px}
+  .item.task-item.task-hero-item .task-actions{width:100%;justify-content:flex-end}
+  .fc-time{font-size:26px}
   .fc-subj{gap:6px}
-  .fc-subj button{min-height:44px}
+  .fc-subj button{min-height:42px}
+
+  main [data-tab]{display:none}
+  body[data-tab="today"] main [data-tab="today"],
+  body[data-tab="lessons"] main [data-tab="lessons"]{display:block}
+  footer.site-foot{padding:4px 16px 16px}
 
   input,textarea,select,.note-row #n-title,.note-content #n-points{font-size:16px}
   .note-row #n-subject{height:34px;min-height:34px;line-height:34px;font-size:14px}
@@ -775,7 +838,7 @@ textarea{resize:vertical}
     bottom:0;
     z-index:10;
     display:grid;
-    grid-template-columns:repeat(4,1fr);
+    grid-template-columns:repeat(3,1fr);
     border-top:1px solid var(--line);
     background:color-mix(in srgb,var(--surface) 92%,transparent);
     backdrop-filter:blur(12px);

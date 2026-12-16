@@ -9,11 +9,11 @@ const config = await readFile(new URL('./config.js', import.meta.url), 'utf8');
 const today = '2026-10-17';
 function harness(data = {}, search = '') {
   class Node {
-    constructor(tag = '') { this.tag = tag; this.children = []; this.attrs = {}; this.style = {}; }
+    constructor(tag = '') { this.tag = tag; this.children = []; this.attrs = {}; this.dataset = {}; this.style = {}; this.listeners = {}; }
     append(...nodes) { this.children.push(...nodes); }
     replaceChildren(...nodes) { this.children = nodes.map((node) => node == null ? String(node) : node); }
     setAttribute(key, value) { this.attrs[key] = value; }
-    addEventListener() {}
+    addEventListener(name, fn) { this.listeners[name] = fn; }
     get textContent() { return this._text ?? this.children.map((n) => typeof n === 'object' ? n.textContent : n).join(''); }
     set textContent(value) { this._text = value; this.children = []; }
   }
@@ -29,9 +29,10 @@ function harness(data = {}, search = '') {
   vm.runInContext(source.replace('  init();', `globalThis.testing = {
     setState(value, verified = true) { state = value; xpVerified = verified; },
     setPending(id) { pendingTaskWrites.add(id); },
-    coursePointAllocation, achievementData, renderLessons, taskCourseSlot, taskScheduleSlot,
-    isStudyTask, isLifeTask,
-    setClock() { taipeiNow = () => ({date: '${today}', wd: 'Sat', min: 600}); }
+    setFocusApi(mock) { focusApi = mock; },
+    coursePointAllocation, achievementData, renderLessons, renderTasks, renderCountdown, examCalendar,
+    taskCourseSlot, taskScheduleSlot, taskDurationMinutes, isStudyTask, isLifeTask,
+    setClock(date = '${today}', wd = 'Sat', min = 600) { taipeiNow = () => ({date, wd, min}); }
   };`), context);
   context.testing.setClock();
   context.testing.setState({ today, tasks: [], lessons: [], ...data });
@@ -135,10 +136,10 @@ test('固定時段缺失時不默認挪至其他窗口，輸入內容不被修�
   assert.equal(api.taskScheduleSlot(t, slots.filter((s) => s.start !== '15:45')), null);
   assert.equal(JSON.stringify(t), before);
 });
-test('畫面精簡呈現總堂數與進度，拔除 XP 雜訊，失敗或跨日標未驗證', () => {
+test('畫面精簡呈現實際完成堂數與進度，拔除 XP 雜訊，失敗或跨日標未驗證', () => {
   const data = { today, tasks: [], lessons: [], courseStats: [{ course: '普化', subject: '化學', total: 4, done: 1 }] };
   const { api, nodes } = harness(data); api.renderLessons();
-  assert.equal(nodes.get('lesson-count').textContent, '1 / 4 堂 · 25%');
+  assert.equal(nodes.get('lesson-count').textContent, '已完成 1 / 4 堂 · 25%');
   assert.doesNotMatch(nodes.get('achievement-summary').textContent, /XP|null|undefined/);
   assert.doesNotMatch(nodes.get('lessons').textContent, /XP|今日尚無已完成課次/);
   api.setState(data, false); api.renderLessons();
@@ -146,10 +147,17 @@ test('畫面精簡呈現總堂數與進度，拔除 XP 雜訊，失敗或跨日�
   api.setState({ ...data, today: '2026-10-16' }); api.renderLessons();
   assert.match(nodes.get('achievement-summary').textContent, /資料未驗證/);
 });
-test('儲存中與缺統計狀態簡潔可見', () => {
-  const { api, nodes } = harness({ lessons: [{ course: '普化', done: true }], tasks: [task({ estimatedMinutes: null })] });
+test('缺全課統計時首頁只顯示實際完成堂數，已載入與未設定課程收進課程設定', () => {
+  const { api, nodes } = harness({ lessons: [
+    { course: '普化', done: true },
+    { course: '普化', done: false },
+    { course: null, subject: '物理', title: '未分類課次', done: false },
+  ], tasks: [task({ estimatedMinutes: null })] });
   api.setPending('t'); api.renderLessons();
-  assert.equal(nodes.get('lesson-count').textContent, '已載入 1 / 1 堂');
+  assert.equal(nodes.get('lesson-count').textContent, '已完成 1 堂');
+  assert.doesNotMatch(nodes.get('lessons').textContent, /未設定課程|已載入/);
+  assert.match(nodes.get('unassigned-lessons').textContent, /物理（未設定課程）/);
+  assert.match(nodes.get('course-settings-meta').textContent, /已載入課次明細：3 堂/);
   assert.match(nodes.get('achievement-summary').textContent, /儲存確認中/);
 });
 
@@ -215,7 +223,7 @@ test('成就明細只列今日完成課次，歷史／未完成／缺完成日�
   assert.equal(JSON.stringify(lessons), before);
 });
 
-test('沒有今日完成課次不重複顯示空狀態，缺全課統計仍保留已載入進度', () => {
+test('沒有今日完成課次不重複顯示空狀態，缺全課統計時首頁只顯示實際完成數', () => {
   const { api, nodes } = harness({ lessons: [
     { id: 'old', course: '普化', title: '歷史課次', done: true, doneDate: '2026-10-16' },
     { id: 'open', course: '普化', title: '未完成課次', done: false },
@@ -225,8 +233,45 @@ test('沒有今日完成課次不重複顯示空狀態，缺全課統計仍保�
   assert.equal(data.rows[0].total, 2); assert.equal(data.rows[0].done, 1);
   assert.equal(data.rows[0].items.length, 0);
   api.renderLessons();
-  assert.doesNotMatch(nodes.get('lessons').textContent, /今日尚無已完成課次/);
-  assert.match(nodes.get('lessons').textContent, /已載入 1\/2 堂/);
+  assert.doesNotMatch(nodes.get('lessons').textContent, /今日尚無已完成課次|已載入/);
+  assert.match(nodes.get('lessons').textContent, /已完成 1 堂/);
+});
+
+test('單一考試日來源統一推算倒數、考試週與緩衝週（2027-03-13）', () => {
+  const { api, nodes } = harness({ today: '2026-12-16' });
+  api.setClock('2026-12-16', 'Wed', 980);
+  const exam = api.examCalendar();
+  assert.equal(exam.date, '2027-03-13');
+  assert.equal(exam.examWeekStart, '2027-03-08');
+  assert.equal(exam.bufferWeekStart, '2027-03-01');
+  api.renderCountdown();
+  assert.match(nodes.get('countdown').textContent, /倒數 87 天/);
+  api.setState({ today: '2026-12-16', examDate: '2027-03-20', tasks: [], lessons: [] });
+  assert.equal(api.examCalendar().examWeekStart, '2027-03-15');
+});
+
+test('剩餘 10 分鐘只推做得完的任務，且點「開始」直接啟動對應科目計時', () => {
+  const started = [];
+  const { api, nodes } = harness({
+    today: '2026-12-16',
+    tasks: [
+      { id: 'long', title: '複習物理先修 第01-1堂（約 45 分）', type: '複習', date: '2026-12-16', done: false, skipped: false, order: 1, estimatedMinutes: 45, relatedSubjects: ['物理'] },
+      { id: 'short', title: '複習力矩錯題 1 題', type: '複習', date: '2026-12-16', done: false, skipped: false, order: 2, estimatedMinutes: 8, relatedSubjects: ['物理'] },
+    ],
+  });
+  api.setClock('2026-12-16', 'Wed', 16 * 60 + 20); // 16:20 -> 10 min left in 15:45-16:30 物理
+  api.setFocusApi({ activeSubject: () => null, isBusy: () => false, startForSubject: (s) => started.push(s), stop: () => {} });
+  api.renderTasks();
+  const text = nodes.get('tasks').textContent;
+  assert.match(text, /複習力矩錯題 1 題/);
+  assert.match(text, /約 8 分鐘/);
+  assert.doesNotMatch(text, /01-1堂/);
+  const row = nodes.get('tasks').children[0];
+  const actions = row.children[row.children.length - 1];
+  const startBtn = actions.children.find((n) => n?.attrs?.id === 'task-start-btn');
+  assert.equal(startBtn.textContent, '開始');
+  startBtn.listeners.click();
+  assert.deepEqual(started, ['物理']);
 });
 
 test('跨日不沿用舊 state.today 顯示昨日勾選，取消完成立即自明細消失', () => {

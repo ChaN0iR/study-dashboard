@@ -208,20 +208,23 @@ test('不完整成功回應不虛增完成數，休息日有課時不顯示沒�
 });
 
 
-test('課程進度扁平呈現無巢狀折疊與 XP 雜訊，選課是獨立按鈕且跨重繪保留開啟', () => {
+test('課程進度顯示實際完成數，選課與課程設定為獨立按鈕且跨重繪保留開啟', () => {
   const { api, nodes } = harness({ lessons: [lesson('choose-me')], courseStats: [{ course: '普化', total: 10, done: 2 }] });
   api.renderLessons();
-  assert.equal(nodes.get('lesson-count').textContent, '2 / 10 堂 · 20%');
+  assert.equal(nodes.get('lesson-count').textContent, '已完成 2 / 10 堂 · 20%');
   const root = nodes.get('achievement-summary');
   assert.equal(root.children.find(node => node.className === 'achievement-metrics'), undefined);
   assert.doesNotMatch(root.textContent, /XP|資料狀態與說明|積分計算規則/);
   const selector = root.children.find(node => node.className === 'course-selection');
-  const [button, content] = selector.children;
+  const [bar, content] = selector.children;
+  const button = bar.children.find(node => node.attrs.id === 'course-selection-toggle');
+  const settings = bar.children.find(node => node.attrs.id === 'open-course-settings');
   assert.equal(button.tag, 'button');
   assert.equal(button.textContent, '選擇課程去完成');
   assert.equal(button.attrs.type, 'button');
   assert.equal(button.attrs['aria-controls'], content.attrs.id);
   assert.equal(button.attrs['aria-expanded'], 'false');
+  assert.equal(settings.textContent, '課程設定');
   assert.equal(content.hidden, true);
   click(button);
   assert.equal(content.hidden, false);

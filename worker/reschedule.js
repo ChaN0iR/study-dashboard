@@ -1,18 +1,19 @@
-import { DB, P, STATUS_DONE, STATUS_TODO } from "./config.js";
+import { DB, P, EXAM_DATE, STATUS_DONE, STATUS_TODO } from "./config.js";
 import { APPROVED_LESSONS } from "./reschedule-allowlist.js";
 import { normalizeId } from "./journal.js";
 
 const DAY = 86400e3;
 const ROOT = "reschedule:v1:";
-const DEADLINE = "2027-03-15";
+const shift = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+const monday = (date) => shift(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+// Latest allowed week start is derived directly from EXAM_DATE (Monday of exam week).
+const DEADLINE = monday(EXAM_DATE);
 // Existing local read-only audit identifies this exact predecessor. It is
 // read-only context, deliberately NOT added to the 52-page write allowlist.
 const PHYSICS_ANCHOR = "3f879ed2087381f4a355d8ef8155000e";
 const identity = new Map(APPROVED_LESSONS.map((x) => [x.id, x]));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const dateOnly = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
-const shift = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
-const monday = (date) => shift(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
 const validWeek = (date) => /^\d{4}-\d{2}-\d{2}$/.test(date || "") && Number.isFinite(Date.parse(date)) && monday(date) === date;
 const weekLabel = (date) => `W${String(1 + Math.round((Date.parse(date) - Date.parse("2026-10-12")) / (7 * DAY))).padStart(2, "0")}`;
 const failure = (message) => Object.assign(new Error(message), { status: 409 });

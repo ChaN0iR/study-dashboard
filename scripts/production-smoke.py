@@ -134,8 +134,23 @@ with sync_playwright() as p:
         report['sibling_cache_preserved_on_production'] = 'KNOWN_PRE_FIX_RELEASE_EXPLICIT_COMPATIBILITY_MODE'
 
     clean_layout = b'class="layout"' in actual_assets['index.html']
-    page.locator('#n-title').fill('smoke unsent draft')
-    if clean_layout:
+    note_modal = b'id="note-dialog"' in actual_assets['index.html']
+    if note_modal:
+        page.locator('#open-note-btn').click()
+        page.locator('#n-title').fill('smoke unsent draft')
+        page.locator('#note-close').click()
+        expect(page.get_by_role('heading', name='推薦任務', exact=True)).to_be_visible()
+        expect(page.locator('#tasks > li')).to_have_count(1)
+        expect(page.locator('.rec')).to_have_count(0)
+        expect(page.locator('.desktop-card-toggle')).to_have_count(0)
+        expect(page.locator('.recall-room-card')).to_have_count(0)
+        page.reload(wait_until='networkidle')
+        page.locator('#open-note-btn').click()
+        expect(page.locator('#n-title')).to_have_value('smoke unsent draft')
+        page.locator('#note-close').click()
+        report['clean_layout_and_note_draft'] = 'PASS'
+    elif clean_layout:
+        page.locator('#n-title').fill('smoke unsent draft')
         expect(page.get_by_role('heading', name='推薦任務', exact=True)).to_be_visible()
         expect(page.locator('#tasks > li')).to_have_count(1)
         expect(page.locator('.rec')).to_have_count(0)
@@ -145,6 +160,7 @@ with sync_playwright() as p:
         expect(page.locator('#n-title')).to_have_value('smoke unsent draft')
         report['clean_layout_and_note_draft'] = 'PASS'
     elif single_recommendation:
+        page.locator('#n-title').fill('smoke unsent draft')
         note = page.get_by_role('button', name='快速筆記', exact=True)
         expect(note).to_have_attribute('aria-expanded', 'true')
         expect(page.get_by_role('heading', name='推薦任務', exact=True)).to_be_visible()
@@ -160,6 +176,7 @@ with sync_playwright() as p:
         expect(page.locator('#n-title')).to_have_value('smoke unsent draft')
         report['single_recommendation_and_note_draft'] = 'PASS'
     else:
+        page.locator('#n-title').fill('smoke unsent draft')
         note = page.get_by_role('button', name='快速筆記', exact=True)
         expect(note).to_have_attribute('aria-expanded', 'true')
         record = page.get_by_role('button', name='今日進度', exact=True)
@@ -188,14 +205,23 @@ with sync_playwright() as p:
             expect(page.locator('#recall-room-shortcut')).to_be_visible()
             if width < 900:
                 expect(page.locator('.desktop-card-toggle')).to_have_count(0)
-                focus_label = '專注' if single_recommendation else '進度'
-                focus_target = '#fc-main' if single_recommendation else '#f-review'
-                page.get_by_role('button', name=focus_label, exact=True).click()
-                expect(page.locator(focus_target)).to_be_visible()
-                page.get_by_role('button', name='筆記', exact=True).click()
-                expect(page.locator('#n-title')).to_be_visible()
+                if note_modal:
+                    expect(page.locator('#fc-main')).to_be_visible()
+                    page.locator('#tab-note-btn').click()
+                    expect(page.locator('#n-title')).to_be_visible()
+                    page.locator('#note-close').click()
+                else:
+                    focus_label = '專注' if single_recommendation else '進度'
+                    focus_target = '#fc-main' if single_recommendation else '#f-review'
+                    page.get_by_role('button', name=focus_label, exact=True).click()
+                    expect(page.locator(focus_target)).to_be_visible()
+                    page.get_by_role('button', name='筆記', exact=True).click()
+                    expect(page.locator('#n-title')).to_be_visible()
             else:
-                if clean_layout:
+                if note_modal:
+                    expect(page.locator('#open-note-btn')).to_be_visible()
+                    expect(page.locator('main #focus')).to_be_visible()
+                elif clean_layout:
                     expect(page.locator('#n-title')).to_be_visible()
                     expect(page.locator('main #focus')).to_be_visible()
                 elif single_recommendation:

@@ -23,7 +23,7 @@ test("transparent currentColor silhouette preserves accessible disabled/no-href 
 
 test("dashboard changes preserve Recall Room shortcut silhouette and assets", () => {
   assert.equal(link, baseline("index.html").match(shortcut)[0]);
-  for (const file of [ "config.js", "recall/index.html", "recall/auth-ui.js", "manifest.webmanifest", "icons/recall-hippocampus-256.png"]) {
+  for (const file of [ "recall/index.html", "recall/auth-ui.js", "manifest.webmanifest", "icons/recall-hippocampus-256.png"]) {
     const fileBase = file === "recall/index.html" ? recallPageBase : base;
     const previous = execFileSync("git", ["show", `${fileBase}:docs/${file}`], { cwd: new URL("..", import.meta.url) });
     assert.deepEqual(readFileSync(new URL(file, import.meta.url)), previous, file);
@@ -32,7 +32,7 @@ test("dashboard changes preserve Recall Room shortcut silhouette and assets", ()
 
 test("PWA scopes legacy cleanup and updates asset versions, preserving the remaining shell", () => {
   const upgrade = text => text.replace('"sd-v133"', '"sd-v143"').replace('style.css?v=123', 'style.css?v=128').replace('app.js?v=119', 'app.js?v=128')
-    .replace('recall-room.js?v=1', 'recall-room.js?v=2')
+    .replace('config.js?v=90', 'config.js?v=91').replace('recall-room.js?v=1', 'recall-room.js?v=2')
     .replace('ks.filter((k) => k !== CACHE)', 'ks.filter((k) => /^sd-v\\d+$/.test(k) && k !== CACHE)');
   assert.match(sw, /^const CACHE = "sd-v143";$/m);
   // The fetch policy intentionally changes; asset ownership and shell content must not.

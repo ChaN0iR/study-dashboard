@@ -1,5 +1,5 @@
 import { readLimitedText, BodyTooLarge } from "./request-body.js";
-import { DB, P, MOODS, SUBJECTS, STATUS_DONE, STATUS_TODO } from "./config.js";
+import { DB, P, EXAM_DATE, MOODS, SUBJECTS, STATUS_DONE, STATUS_TODO } from "./config.js";
 import { createAutomation, DAILY_CRON } from "./automation.js";
 import { AutomationJournal } from "./journal.js";
 import { createRescheduler } from "./reschedule.js";
@@ -304,6 +304,7 @@ async function getState(env) {
   }).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
   return {
     today,
+    examDate: EXAM_DATE,
     tasks,
     record: rec ? shapeRecord(rec) : null,
     lessons,
