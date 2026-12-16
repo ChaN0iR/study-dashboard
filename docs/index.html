@@ -3,91 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f8f8f5" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="讀書">
 <link rel="manifest" href="manifest.webmanifest?v=stethoscope-1">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=stethoscope-1">
 <link rel="icon" href="icons/icon.svg?v=stethoscope-1" type="image/svg+xml">
 <link rel="icon" href="icons/icon-32.png?v=stethoscope-1" type="image/png" sizes="32x32">
-<link rel="stylesheet" href="style.css?v=127">
-<link rel="stylesheet" href="recall-room.css?v=1">
+<link rel="stylesheet" href="style.css?v=128">
 <title>清大後醫</title>
 </head>
 <body>
 <header class="top">
-  <div><h1><span class="brand-name"><a class="title-link" href="https://adms.site.nthu.edu.tw/p/412-1207-19247.php?Lang=zh-tw" target="_blank" rel="noopener">清大後醫</a><svg class="medical-mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3v5a5 5 0 0 0 10 0V3"/><path d="M4.5 3v2M17.5 3v2"/><path d="M11 13v1a5 5 0 0 0 10 0v-1"/><circle cx="21" cy="11" r="2.2"/></svg></span><span id="countdown" class="countdown"></span></h1><div id="date" class="muted"></div></div>
-  <span class="top-actions"><a id="recall-room-shortcut" class="icon-btn" aria-label="回想室" title="回想室" aria-disabled="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><path d="M15.727 1.057 L15.159 1.019 L15.140 1.000 L14.440 1.000 L14.421 1.019 L14.024 1.038 L14.005 1.057 L13.892 1.057 L13.494 1.132 L13.343 1.189 L13.211 1.208 L12.643 1.416 L12.227 1.624 L11.735 1.946 L11.546 2.097 L10.997 2.627 L10.373 3.119 L9.862 3.459 L8.255 4.424 L7.782 4.745 L7.214 5.181 L6.817 5.521 L5.909 6.448 L5.341 7.148 L4.774 7.980 L4.320 8.794 L4.017 9.475 L3.828 10.004 L3.828 10.061 L3.696 10.458 L3.544 11.139 L3.469 11.745 L3.450 11.764 L3.431 12.142 L3.412 12.161 L3.393 13.220 L3.412 13.239 L3.412 13.523 L3.431 13.542 L3.431 13.731 L3.450 13.750 L3.488 14.223 L3.658 15.112 L3.923 16.020 L4.206 16.739 L4.679 17.666 L5.190 18.460 L5.795 19.236 L6.382 19.879 L7.101 20.541 L7.952 21.203 L8.936 21.827 L9.881 22.300 L10.808 22.641 L11.357 22.792 L11.433 22.792 L11.811 22.887 L12.322 22.943 L12.340 22.962 L12.511 22.962 L12.530 22.981 L13.381 23.000 L13.400 22.981 L13.684 22.981 L13.702 22.962 L14.024 22.943 L14.043 22.924 L14.289 22.905 L14.667 22.830 L15.027 22.735 L15.216 22.660 L15.273 22.660 L15.802 22.451 L16.445 22.111 L16.729 21.922 L17.126 21.600 L17.599 21.108 L17.788 20.862 L18.015 20.503 L18.280 19.936 L18.451 19.349 L18.488 18.952 L18.507 18.933 L18.507 18.347 L18.488 18.328 L18.469 18.025 L18.318 17.439 L18.072 16.909 L17.770 16.493 L17.599 16.322 L17.316 16.095 L16.937 15.887 L16.540 15.755 L16.351 15.736 L16.332 15.717 L16.162 15.717 L16.143 15.698 L15.708 15.717 L15.367 15.812 L14.970 16.039 L14.800 16.209 L14.667 16.417 L14.610 16.606 L14.610 16.833 L14.686 17.079 L14.837 17.306 L15.254 17.684 L15.367 17.930 L15.367 18.271 L15.310 18.460 L15.102 18.819 L14.743 19.179 L14.346 19.444 L13.911 19.652 L13.381 19.822 L12.889 19.917 L12.738 19.917 L12.719 19.936 L11.943 19.936 L11.924 19.917 L11.773 19.917 L11.054 19.765 L10.657 19.633 L10.203 19.444 L9.730 19.198 L9.163 18.838 L8.784 18.555 L8.406 18.233 L7.933 17.760 L7.592 17.363 L7.176 16.776 L6.836 16.171 L6.836 16.133 L6.684 15.831 L6.457 15.187 L6.363 14.790 L6.325 14.488 L6.306 14.469 L6.306 14.336 L6.287 14.317 L6.268 13.731 L6.249 13.712 L6.268 13.636 L6.268 13.163 L6.287 13.144 L6.325 12.709 L6.476 12.028 L6.628 11.574 L6.893 10.988 L7.176 10.496 L7.611 9.891 L7.990 9.456 L8.463 8.983 L8.992 8.529 L9.560 8.113 L10.335 7.640 L10.979 7.318 L11.622 7.053 L12.151 6.883 L12.794 6.751 L13.230 6.732 L13.248 6.751 L13.532 6.770 L13.740 6.845 L13.797 6.921 L13.740 6.997 L12.851 7.242 L12.246 7.469 L11.546 7.791 L10.752 8.245 L10.335 8.529 L9.806 8.945 L9.427 9.285 L8.992 9.739 L8.557 10.288 L8.255 10.742 L8.046 11.101 L7.744 11.764 L7.574 12.255 L7.441 12.823 L7.403 13.239 L7.384 13.258 L7.384 13.504 L7.365 13.523 L7.365 13.958 L7.384 13.977 L7.384 14.261 L7.403 14.279 L7.441 14.733 L7.592 15.452 L7.782 16.039 L8.084 16.701 L8.444 17.268 L8.803 17.722 L9.371 18.290 L9.654 18.517 L10.165 18.857 L10.770 19.160 L11.470 19.387 L11.773 19.444 L11.887 19.444 L11.905 19.463 L12.605 19.482 L12.624 19.463 L12.813 19.463 L12.832 19.444 L13.078 19.425 L13.759 19.236 L14.289 18.990 L14.270 18.971 L14.138 18.971 L14.119 18.952 L13.778 18.914 L13.362 18.819 L12.757 18.611 L12.378 18.422 L12.057 18.214 L11.773 17.987 L11.357 17.552 L11.073 17.155 L10.808 16.644 L10.600 16.077 L10.506 15.679 L10.468 15.320 L10.449 15.301 L10.449 15.074 L10.430 15.055 L10.430 14.696 L10.449 14.677 L10.449 14.469 L10.468 14.450 L10.506 14.128 L10.657 13.636 L10.827 13.277 L11.130 12.823 L11.376 12.539 L11.678 12.255 L11.887 12.085 L12.303 11.801 L12.889 11.480 L13.324 11.291 L14.043 11.045 L15.121 10.799 L15.216 10.799 L15.329 10.761 L15.424 10.761 L15.537 10.723 L15.632 10.723 L15.651 10.704 L15.745 10.704 L16.445 10.572 L17.183 10.383 L18.034 10.061 L18.469 9.834 L18.848 9.588 L19.113 9.380 L19.472 9.040 L19.813 8.623 L20.096 8.169 L20.285 7.772 L20.437 7.337 L20.550 6.864 L20.588 6.448 L20.607 6.429 L20.588 5.540 L20.569 5.521 L20.569 5.389 L20.550 5.370 L20.512 5.048 L20.380 4.537 L20.229 4.102 L19.945 3.516 L19.737 3.194 L19.415 2.797 L19.018 2.419 L18.696 2.173 L18.280 1.908 L17.770 1.643 L16.862 1.303 L16.351 1.170 L15.972 1.095 L15.745 1.076Z"/></svg></a><a id="gd-link" class="icon-btn" aria-label="高點正課" title="高點正課" href="https://www.ibrain.com.tw/Service/OrderForm/OrderFormList.aspx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 8.5v5l4-2.5zM8 21h8M12 17v4"/></svg></a><a id="wk-link" class="icon-btn" aria-label="高點微課" title="高點微課" href="https://member.get.com.tw/coursera/Web/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 9v5l3.5-2.5zM10.5 18.5h3"/></svg></a><a id="anki-link" class="icon-btn" aria-label="Anki" title="Anki" href="https://ankiweb.net/decks" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/><path d="M7 18l2.5-6.5L12 18M7.9 16h3.2" stroke-width="1.6"/></svg></a><a id="notion-link" class="icon-btn" aria-label="Notion" title="Notion" href="https://app.notion.com/p/3f879ed2087381a99750c654a4aa4186" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M9 16V8l6 8V8"/></svg></a><a id="hevy-link" class="icon-btn" aria-label="Hevy" title="Hevy" href="https://hevy.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg></a></span>
+  <div class="brand">
+    <h1><a class="title-link" href="https://adms.site.nthu.edu.tw/p/412-1207-19247.php?Lang=zh-tw" target="_blank" rel="noopener">清大後醫</a><span id="countdown" class="countdown"></span></h1>
+    <div id="date" class="muted"></div>
+  </div>
+  <nav class="top-actions" aria-label="常用捷徑">
+    <a id="recall-room-shortcut" class="icon-btn" aria-label="回想室" title="回想室" aria-disabled="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><path d="M15.727 1.057 L15.159 1.019 L15.140 1.000 L14.440 1.000 L14.421 1.019 L14.024 1.038 L14.005 1.057 L13.892 1.057 L13.494 1.132 L13.343 1.189 L13.211 1.208 L12.643 1.416 L12.227 1.624 L11.735 1.946 L11.546 2.097 L10.997 2.627 L10.373 3.119 L9.862 3.459 L8.255 4.424 L7.782 4.745 L7.214 5.181 L6.817 5.521 L5.909 6.448 L5.341 7.148 L4.774 7.980 L4.320 8.794 L4.017 9.475 L3.828 10.004 L3.828 10.061 L3.696 10.458 L3.544 11.139 L3.469 11.745 L3.450 11.764 L3.431 12.142 L3.412 12.161 L3.393 13.220 L3.412 13.239 L3.412 13.523 L3.431 13.542 L3.431 13.731 L3.450 13.750 L3.488 14.223 L3.658 15.112 L3.923 16.020 L4.206 16.739 L4.679 17.666 L5.190 18.460 L5.795 19.236 L6.382 19.879 L7.101 20.541 L7.952 21.203 L8.936 21.827 L9.881 22.300 L10.808 22.641 L11.357 22.792 L11.433 22.792 L11.811 22.887 L12.322 22.943 L12.340 22.962 L12.511 22.962 L12.530 22.981 L13.381 23.000 L13.400 22.981 L13.684 22.981 L13.702 22.962 L14.024 22.943 L14.043 22.924 L14.289 22.905 L14.667 22.830 L15.027 22.735 L15.216 22.660 L15.273 22.660 L15.802 22.451 L16.445 22.111 L16.729 21.922 L17.126 21.600 L17.599 21.108 L17.788 20.862 L18.015 20.503 L18.280 19.936 L18.451 19.349 L18.488 18.952 L18.507 18.933 L18.507 18.347 L18.488 18.328 L18.469 18.025 L18.318 17.439 L18.072 16.909 L17.770 16.493 L17.599 16.322 L17.316 16.095 L16.937 15.887 L16.540 15.755 L16.351 15.736 L16.332 15.717 L16.162 15.717 L16.143 15.698 L15.708 15.717 L15.367 15.812 L14.970 16.039 L14.800 16.209 L14.667 16.417 L14.610 16.606 L14.610 16.833 L14.686 17.079 L14.837 17.306 L15.254 17.684 L15.367 17.930 L15.367 18.271 L15.310 18.460 L15.102 18.819 L14.743 19.179 L14.346 19.444 L13.911 19.652 L13.381 19.822 L12.889 19.917 L12.738 19.917 L12.719 19.936 L11.943 19.936 L11.924 19.917 L11.773 19.917 L11.054 19.765 L10.657 19.633 L10.203 19.444 L9.730 19.198 L9.163 18.838 L8.784 18.555 L8.406 18.233 L7.933 17.760 L7.592 17.363 L7.176 16.776 L6.836 16.171 L6.836 16.133 L6.684 15.831 L6.457 15.187 L6.363 14.790 L6.325 14.488 L6.306 14.469 L6.306 14.336 L6.287 14.317 L6.268 13.731 L6.249 13.712 L6.268 13.636 L6.268 13.163 L6.287 13.144 L6.325 12.709 L6.476 12.028 L6.628 11.574 L6.893 10.988 L7.176 10.496 L7.611 9.891 L7.990 9.456 L8.463 8.983 L8.992 8.529 L9.560 8.113 L10.335 7.640 L10.979 7.318 L11.622 7.053 L12.151 6.883 L12.794 6.751 L13.230 6.732 L13.248 6.751 L13.532 6.770 L13.740 6.845 L13.797 6.921 L13.740 6.997 L12.851 7.242 L12.246 7.469 L11.546 7.791 L10.752 8.245 L10.335 8.529 L9.806 8.945 L9.427 9.285 L8.992 9.739 L8.557 10.288 L8.255 10.742 L8.046 11.101 L7.744 11.764 L7.574 12.255 L7.441 12.823 L7.403 13.239 L7.384 13.258 L7.384 13.504 L7.365 13.523 L7.365 13.958 L7.384 13.977 L7.384 14.261 L7.403 14.279 L7.441 14.733 L7.592 15.452 L7.782 16.039 L8.084 16.701 L8.444 17.268 L8.803 17.722 L9.371 18.290 L9.654 18.517 L10.165 18.857 L10.770 19.160 L11.470 19.387 L11.773 19.444 L11.887 19.444 L11.905 19.463 L12.605 19.482 L12.624 19.463 L12.813 19.463 L12.832 19.444 L13.078 19.425 L13.759 19.236 L14.289 18.990 L14.270 18.971 L14.138 18.971 L14.119 18.952 L13.778 18.914 L13.362 18.819 L12.757 18.611 L12.378 18.422 L12.057 18.214 L11.773 17.987 L11.357 17.552 L11.073 17.155 L10.808 16.644 L10.600 16.077 L10.506 15.679 L10.468 15.320 L10.449 15.301 L10.449 15.074 L10.430 15.055 L10.430 14.696 L10.449 14.677 L10.449 14.469 L10.468 14.450 L10.506 14.128 L10.657 13.636 L10.827 13.277 L11.130 12.823 L11.376 12.539 L11.678 12.255 L11.887 12.085 L12.303 11.801 L12.889 11.480 L13.324 11.291 L14.043 11.045 L15.121 10.799 L15.216 10.799 L15.329 10.761 L15.424 10.761 L15.537 10.723 L15.632 10.723 L15.651 10.704 L15.745 10.704 L16.445 10.572 L17.183 10.383 L18.034 10.061 L18.469 9.834 L18.848 9.588 L19.113 9.380 L19.472 9.040 L19.813 8.623 L20.096 8.169 L20.285 7.772 L20.437 7.337 L20.550 6.864 L20.588 6.448 L20.607 6.429 L20.588 5.540 L20.569 5.521 L20.569 5.389 L20.550 5.370 L20.512 5.048 L20.380 4.537 L20.229 4.102 L19.945 3.516 L19.737 3.194 L19.415 2.797 L19.018 2.419 L18.696 2.173 L18.280 1.908 L17.770 1.643 L16.862 1.303 L16.351 1.170 L15.972 1.095 L15.745 1.076Z"/></svg></a>
+    <a id="gd-link" class="icon-btn" aria-label="高點正課" title="高點正課" href="https://www.ibrain.com.tw/Service/OrderForm/OrderFormList.aspx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 8.5v5l4-2.5zM8 21h8M12 17v4"/></svg></a>
+    <a id="wk-link" class="icon-btn" aria-label="高點微課" title="高點微課" href="https://member.get.com.tw/coursera/Web/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 9v5l3.5-2.5zM10.5 18.5h3"/></svg></a>
+    <a id="anki-link" class="icon-btn" aria-label="Anki" title="Anki" href="https://ankiweb.net/decks" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/><path d="M7 18l2.5-6.5L12 18M7.9 16h3.2" stroke-width="1.6"/></svg></a>
+    <a id="notion-link" class="icon-btn" aria-label="Notion" title="Notion" href="https://app.notion.com/p/3f879ed2087381a99750c654a4aa4186" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M9 16V8l6 8V8"/></svg></a>
+    <a id="hevy-link" class="icon-btn" aria-label="Hevy" title="Hevy" href="https://hevy.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg></a>
+  </nav>
 </header>
 <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
-<main>
-<div class="col">
-  <section id="now" class="card" data-tab="today"></section>
+<main class="layout">
+  <div class="col col-primary">
+    <section id="now" class="card now-card" data-tab="today"></section>
 
-  <section class="card focus" id="focus" data-tab="focus" aria-label="專注計時">
-    <div class="fc-head">
-      <div class="fc-heading" id="fc-heading-wrap"><svg id="fc-subject-icon" class="fc-subject-icon" viewBox="0 0 28 26" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><path d="M3.5 5.5a2 2 0 0 1 2-2h10.6v17H5.5a2 2 0 0 1-2-2v-13Z"/><path d="M7.2 3.5v17M10 8h3.5M10 11.2h3.5"/><path d="M19 5.2 22.2 5.5 21.3 17l-1.7 2-1.2-2.2L19 5.2Z"/><path d="m18.8 7.5 3.2.3M19.6 16.2l1.8.2"/><rect x="19.8" y="21" width="5" height="2.6" rx=".8"/><path class="fc-glint" d="M20.6 21.8h3.4"/></g></svg></div>
-      <button class="fc-hist" id="fc-hist" aria-label="專注紀錄" title="紀錄"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="17" r="3.5"/><path d="M18 15.6v1.6l1 .6"/></svg></button>
-    </div>
-    <button type="button" class="fc-main" id="fc-main" aria-expanded="false" aria-controls="fc-subj" aria-label="열품타；顯示今日總時間；點擊選擇科目" aria-busy="false">
-      <span class="fc-main-title" id="fc-heading" lang="ko" role="heading" aria-level="2" aria-live="polite" aria-atomic="true">열품타</span>
-      <span class="fc-time" id="fc-time">0:00:00</span>
-    </button>
-    <div class="fc-goal" id="fc-goal"><div class="prog fc-prog"><i id="fc-prog-i"></i></div><span id="fc-goal-t" class="muted"></span></div>
-    <div class="fc-subj" id="fc-subj" role="group" aria-label="選擇計時科目" hidden><button type="button" data-s="英文" aria-pressed="false"><svg class="fc-choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H4a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/><path d="m8.5 14 2.5-6 2.5 6M9.3 12h3.4"/></svg><span>英文</span></button><button type="button" data-s="化學" aria-pressed="false"><svg class="fc-choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10.5 3v6l-5.3 8.4A2.2 2.2 0 0 0 7.1 21h9.8a2.2 2.2 0 0 0 1.9-3.6L13.5 9V3"/><path d="M7.1 16h9.8"/><circle cx="10" cy="14" r=".7"/><circle cx="14.3" cy="12.5" r=".55"/></svg><span>化學</span></button><button type="button" data-s="生物" aria-pressed="false"><svg class="fc-choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3.5C12.4 4 5.5 7.4 5.5 13c0 3.2 2.3 5.4 5.4 5.4C16.8 18.4 20.6 11.8 21 3.5Z"/><path d="M3.5 21c4.2-5.8 8.4-9.2 15.2-13.4M9 15l-.5-3M13.2 11.4l.2-3M14.7 13.4l3 .4"/></svg><span>生物</span></button><button type="button" data-s="物理" aria-pressed="false"><svg class="fc-choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(90 12 12)"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span>物理</span></button><button type="button" data-s="生化" aria-pressed="false"><svg class="fc-choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3c7 4.3 7 13.7 0 18M17 3c-7 4.3-7 13.7 0 18"/><path d="M8 5h8M6.8 8.2h10.4M6.5 12h11M6.8 15.8h10.4M8 19h8"/></svg><span>生化</span></button></div>
-  </section>
+    <section class="card tasks-card" data-tab="today">
+      <div class="section-head">
+        <h2>推薦任務 <span id="task-count" hidden></span></h2>
+      </div>
+      <p id="task-policy-note" class="muted" hidden></p>
+      <ul id="tasks" class="list"></ul>
+    </section>
 
-  <section class="card tasks-card" data-tab="today">
-    <div class="section-head"><div><h2>推薦任務 <span id="task-count" hidden></span></h2></div></div>
-    <p id="task-policy-note" class="muted" hidden></p>
-    <ul id="tasks" class="list"></ul>
-  </section>
+    <section class="card focus" id="focus" data-tab="focus" aria-label="專注計時">
+      <div class="fc-head">
+        <span class="fc-label" id="fc-heading" role="heading" aria-level="2" aria-live="polite" aria-atomic="true">專注</span>
+        <button type="button" class="fc-hist" id="fc-hist" aria-label="專注紀錄" title="專注紀錄"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="17" r="3.5"/><path d="M18 15.6v1.6l1 .6"/></svg></button>
+      </div>
+      <button type="button" class="fc-main" id="fc-main" aria-expanded="false" aria-controls="fc-subj" aria-label="專注；顯示今日總時間；點擊選擇科目" aria-busy="false">
+        <span class="fc-time" id="fc-time">0:00:00</span>
+        <span class="fc-hint" id="fc-hint">點擊選擇科目</span>
+      </button>
+      <div class="fc-subj" id="fc-subj" role="group" aria-label="選擇計時科目" hidden>
+        <button type="button" data-s="英文" aria-pressed="false">英文</button>
+        <button type="button" data-s="化學" aria-pressed="false">化學</button>
+        <button type="button" data-s="生物" aria-pressed="false">生物</button>
+        <button type="button" data-s="物理" aria-pressed="false">物理</button>
+        <button type="button" data-s="生化" aria-pressed="false">生化</button>
+      </div>
+    </section>
 
-  <section class="card recall-room-card" data-tab="today" aria-labelledby="recall-room-title">
-    <div class="recall-room-heading"><h2 id="recall-room-title">回想室</h2><span class="muted">主動回想</span></div>
-    <p class="recall-room-topic">普通化學 · 原子結構</p>
-    <p class="muted">10 張回想卡，支援文字、手寫與 AI 批改。</p>
-    <a id="recall-room-open" class="recall-room-open" aria-disabled="true">開始／接續回想 <span aria-hidden="true">↗</span></a>
-    <p id="recall-room-status" class="muted" role="status">正在確認入口…</p>
-  </section>
+    <section class="card note-card" data-tab="notes">
+      <div class="section-head">
+        <h2>快速筆記</h2>
+      </div>
+      <div class="note-content">
+        <div class="note-row">
+          <input id="n-title" type="text" aria-label="標題" placeholder="標題">
+          <select id="n-subject" aria-label="科目"><option value="">科目</option></select>
+        </div>
+        <ul id="n-draft" class="n-draft"></ul>
+        <textarea id="n-points" rows="3" aria-label="內容" placeholder="寫下重點、問題或靈感…"></textarea>
+      </div>
+      <div class="note-actions">
+        <button id="n-photo" class="ghost" type="button">照片</button>
+        <button id="n-clear" class="ghost" type="button">清除</button>
+        <input id="n-file" type="file" accept="image/*" multiple hidden>
+        <button id="save-note" class="primary n-save" type="button">送出筆記</button>
+      </div>
+    </section>
+  </div>
 
-</div>
-<div class="col">
-  <section class="card note-card" data-tab="notes">
-    <h2>快速筆記</h2>
-    <div class="note-content">
-    <div class="note-row">
-      <label class="note-title-field"><span>標題</span><input id="n-title" type="text" placeholder="這次想記住什麼？"></label>
-      <label class="note-subject-field"><span>科目</span><select id="n-subject" aria-label="科目"><option value="">科目</option></select></label>
-    </div>
-    <ul id="n-draft" class="n-draft"></ul>
-    <label class="note-row note-editor"><span>內容</span><textarea id="n-points" rows="4" placeholder="寫下重點、問題或靈感，可一直補充"></textarea></label>
-    </div>
-    <div class="n-tools">
-      <button id="n-photo" class="ghost" type="button">照片</button>
-      <button id="n-clear" class="ghost" type="button">清除</button>
-      <input id="n-file" type="file" accept="image/*" multiple hidden>
-    </div>
-    <button id="save-note" class="primary n-save">送出筆記</button>
-    <footer class="muted foot note-footer"><a href="#" id="reset-key" title="重設 APP_KEY / API 位址">重設連線</a><span id="mode"></span></footer>
-  </section>
-</div>
-<div class="col">
-  <section class="card achievements-card" data-tab="lessons">
-    <h2>成就 <span id="lesson-count" class="muted"></span> <span id="xp-total" class="muted"></span></h2>
-    <div class="achievement-content">
-    <div id="achievement-summary" aria-label="成就摘要"></div>
-    <section id="reschedule-card" class="reschedule-card" aria-label="進度重排待審" hidden></section>
-    <details id="achievement-xp-rules" class="xp-explanation"><summary>積分計算規則</summary><p>只計入日期為今天、已完成、未跳過且明確屬於學習的任務（包含 Anki 學習／複習）。XP＝四捨五入〔10 × Σ（預估分鐘 × 難度係數）÷ 30〕；簡單 0.75、標準 1.0、困難 1.5，先加總再四捨五入。生活、行政及未分類任務不計；缺估時或難度的已完成學習任務會標示但不計分。沒有課程關聯仍計入總分並列為未指派，單一課程關聯歸該課，多課程關聯則均分，不重複計入總分。取消完成會依現況扣回；API 寫入失敗會還原勾選與分數。分數只依成功載入的今日狀態重算，不寫回 Notion；資料載入失敗時顯示「未驗證」。</p></details>
-    <ul id="lessons" class="list"></ul>
-    <details id="skipped-wrap" class="xp-explanation" hidden><summary>已跳過</summary><ul id="skipped" class="list"></ul></details>
-    </div>
-  </section>
-
-</div>
+  <div class="col col-secondary">
+    <section class="card achievements-card" data-tab="lessons">
+      <div class="section-head">
+        <h2>課程進度</h2>
+        <span id="lesson-count" class="muted"></span>
+      </div>
+      <div class="achievement-content">
+        <div id="achievement-summary" aria-label="課程進度摘要"></div>
+        <section id="reschedule-card" class="reschedule-card" aria-label="進度重排待審" hidden></section>
+        <ul id="lessons" class="list"></ul>
+        <details id="skipped-wrap" class="subtle-details" hidden><summary>已跳過</summary><ul id="skipped" class="list"></ul></details>
+      </div>
+    </section>
+  </div>
 </main>
-<nav id="tabs" class="tabs"><button data-t="today" aria-selected="true">今日</button><button data-t="focus">專注</button><button data-t="lessons">成就</button><button data-t="notes">筆記</button></nav>
+<footer class="site-foot muted" data-tab="notes">
+  <a href="#" id="reset-key" title="重設 APP_KEY / API 位址">重設連線</a>
+  <span id="mode"></span>
+</footer>
+<nav id="tabs" class="tabs" aria-label="主導覽">
+  <button type="button" data-t="today" aria-selected="true">今日</button>
+  <button type="button" data-t="focus">專注</button>
+  <button type="button" data-t="lessons">進度</button>
+  <button type="button" data-t="notes">筆記</button>
+</nav>
 <dialog id="connection-dialog" class="fc-dialog connection-dialog" aria-labelledby="connection-title">
   <form id="connection-form">
     <h2 id="connection-title">設定儀表板連線</h2>
@@ -102,13 +120,20 @@
     </div>
   </form>
 </dialog>
-<dialog id="fc-dialog" class="fc-dialog"><div class="fc-dh"><h2>專注紀錄</h2><button class="ghost" id="fc-close">關閉</button></div><div id="fc-body"></div></dialog>
-<dialog id="task-detail-dialog" class="fc-dialog task-detail-dialog" aria-labelledby="task-detail-title"><div class="fc-dh"><h2 id="task-detail-title">任務詳細說明</h2><button type="button" class="ghost" id="task-detail-close">關閉</button></div><div id="task-detail-origin" class="task-detail-block"><span class="task-detail-label">任務原文</span><p id="task-detail-origin-text" class="task-detail-text"></p></div><div id="task-detail-steps-block" class="task-detail-block"><span class="task-detail-label">照做步驟</span><ol id="task-detail-steps" class="task-detail-steps"></ol><p class="task-detail-note">只按原文列出要求；未補寫原文沒有提供的做法。</p></div></dialog>
+<dialog id="fc-dialog" class="fc-dialog">
+  <div class="fc-dh"><h2>專注紀錄</h2><button type="button" class="ghost" id="fc-close">關閉</button></div>
+  <div id="fc-body"></div>
+</dialog>
+<dialog id="task-detail-dialog" class="fc-dialog task-detail-dialog" aria-labelledby="task-detail-title">
+  <div class="fc-dh"><h2 id="task-detail-title">任務說明</h2><button type="button" class="ghost" id="task-detail-close">關閉</button></div>
+  <div id="task-detail-origin" class="task-detail-block"><span class="task-detail-label">任務原文</span><p id="task-detail-origin-text" class="task-detail-text"></p></div>
+  <div id="task-detail-steps-block" class="task-detail-block"><span class="task-detail-label">步驟</span><ol id="task-detail-steps" class="task-detail-steps"></ol></div>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="config.js?v=90"></script>
 <script src="task-policy.js?v=3"></script>
-<script src="app.js?v=127"></script>
-<script src="recall-room.js?v=1"></script>
+<script src="app.js?v=128"></script>
+<script src="recall-room.js?v=2"></script>
 <script>(function(){var b=document.querySelectorAll("#tabs button");function go(t){if(t==="record")t="focus";if(!Array.from(b).some(function(x){return x.dataset.t===t}))t="today";document.body.dataset.tab=t;localStorage.setItem("sd-tab",t);b.forEach(function(x){x.setAttribute("aria-selected",x.dataset.t==t)})}b.forEach(function(x){x.onclick=function(){go(x.dataset.t)}});go(localStorage.getItem("sd-tab")||"today")})()</script>
 </body>
 </html>

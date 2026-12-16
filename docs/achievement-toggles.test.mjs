@@ -55,7 +55,7 @@ with sync_playwright() as p:
       else: r.abort()
     page.route('**/*', route)
     page.goto(origin + '/?api=' + origin, wait_until='networkidle')
-    expect(page.locator('#achievement-xp-content .achievement-metric strong')).to_have_text('10 XP')
+    expect(page.locator('#lesson-count')).to_have_text('1 / 10 堂 · 10%')
     page.add_style_tag(content='*,*::before,*::after{animation:none!important;transition:none!important}')
     return context,page
   def shot(page,name):
@@ -63,94 +63,37 @@ with sync_playwright() as p:
   results=[]
   for width,height in [(1440,900),(390,844),(375,667),(900,560)]:
     ctx,page=open_page(width,height)
-    course=page.locator('#achievement-course-toggle'); xp=page.locator('#achievement-xp-toggle'); sel=page.locator('#course-selection-toggle')
-    for b,name,target in [(course,'課程與進度','achievement-course-content'),(xp,'今日 XP','achievement-xp-content'),(sel,'選擇課程去完成','course-selection-content')]:
-      expect(b).to_have_accessible_name(name)
-      assert b.get_attribute('type')=='button' and b.get_attribute('aria-controls')==target
-      expect(page.locator('#'+target)).to_have_count(1)
-    expect(page.get_by_role('button',name='選擇課程去完成',exact=True)).to_have_count(1)
-    assert course.get_attribute('aria-expanded')=='true' and xp.get_attribute('aria-expanded')=='true'
+    sel=page.locator('#course-selection-toggle')
+    expect(sel).to_have_accessible_name('選擇課程去完成')
+    assert sel.get_attribute('type')=='button' and sel.get_attribute('aria-controls')=='course-selection-content'
     expect(page.locator('#course-selection-content')).to_be_hidden()
-    expect(page.locator('#achievement-course-content #achievement-explanation-toggle')).to_have_count(1)
-    expect(page.locator('#achievement-xp-content #achievement-xp-rules')).to_have_count(1)
-    page.locator('#achievement-explanation-toggle').click()
-    expect(page.locator('#achievement-course-content')).to_contain_text('資料日期 2026-10-19')
-    page.locator('#achievement-xp-rules summary').click()
-    expect(page.locator('#achievement-xp-rules p')).to_be_visible()
-    if width in [1440,390]: shot(page,f'achievement-explanations-{width}x{height}')
-    page.locator('#achievement-explanation-toggle').click(); page.locator('#achievement-xp-rules summary').click()
-    if width in [1440,390]: shot(page,f'achievement-expanded-{width}x{height}')
-    course.focus(); page.keyboard.press('Enter')
-    expect(course).to_be_focused(); assert course.evaluate('(e)=>getComputedStyle(e).outlineStyle')=='solid'
-    assert course.get_attribute('aria-expanded')=='false'
-    expect(page.locator('#achievement-course-content')).to_be_hidden()
-    page.keyboard.press('Tab'); expect(xp).to_be_focused()
-    page.keyboard.press('Space'); assert xp.get_attribute('aria-expanded')=='false'
-    expect(page.locator('#achievement-xp-content')).to_be_hidden()
-    page.keyboard.press('Tab'); expect(sel).to_be_focused()
-    if width in [1440,390]: shot(page,f'achievement-collapsed-{width}x{height}')
-    xp.click(); assert course.get_attribute('aria-expanded')=='false' and xp.get_attribute('aria-expanded')=='true'
+    expect(page.locator('#achievement-xp-rules')).to_have_count(0)
+    expect(page.locator('#achievement-explanation-toggle')).to_have_count(0)
     sel.focus(); page.keyboard.press('Enter'); expect(page.locator('#course-selection-content')).to_be_visible()
     lesson_button=page.get_by_role('button',name='標記課次完成：普化第01堂',exact=True)
     lesson_button.focus(); page.keyboard.press('Space')
     expect(lesson_button).to_have_count(0)
     expect(page.locator('#lessons')).to_contain_text('普化第01堂')
-    expect(page.locator('#achievement-course-content .achievement-metric strong')).to_have_text('2／10 堂 · 20%')
-    expect(sel).to_be_focused()
-    assert sel.get_attribute('aria-expanded')=='true'
+    expect(page.locator('#lesson-count')).to_have_text('2 / 10 堂 · 20%')
     assert page.writes==[['/api/lesson/lesson-1',{'done':True}]], page.writes
-    expect(page.locator('#achievement-xp-content .achievement-metric strong')).to_have_text('10 XP')
-    assert course.get_attribute('aria-expanded')=='false' and xp.get_attribute('aria-expanded')=='true'
-    course.click()
-    if width in [1440,390]: shot(page,f'achievement-completed-{width}x{height}')
-    # Undo still uses the original lesson operation, without changing task XP.
+    if width in [1440,390]: shot(page,f'progress-completed-{width}x{height}')
     undo=page.locator('#lessons .item').filter(has_text='普化第01堂').get_by_role('checkbox')
     undo.focus(); page.keyboard.press('Space')
     expect(page.get_by_role('button',name='標記課次完成：普化第01堂',exact=True)).to_be_visible()
-    expect(course).to_be_focused()
+    expect(page.locator('#lesson-count')).to_have_text('1 / 10 堂 · 10%')
     assert page.writes[-1]==['/api/lesson/lesson-1',{'done':False}]
-    expect(page.locator('#achievement-xp-content .achievement-metric strong')).to_have_text('10 XP')
-    if width>=900 and height>=560:
-      note=page.get_by_role('button',name='快速筆記',exact=True)
-      note.click(); assert note.get_attribute('aria-expanded')=='false'
-      note.click(); assert note.get_attribute('aria-expanded')=='true'
     assert page.locator('body').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
     assert not page.errors, page.errors
     results.append([width,height]); ctx.close()
-    print('viewport '+str(width)+'x'+str(height)+' PASS',flush=True,file=__import__('sys').stderr)
-  ctx,page=open_page(1440,900)
-  course=page.locator('#achievement-course-toggle'); xp=page.locator('#achievement-xp-toggle'); sel=page.locator('#course-selection-toggle')
-  course.click(); page.reload(wait_until='networkidle')
-  assert course.get_attribute('aria-expanded')=='false' and xp.get_attribute('aria-expanded')=='true'
-  xp.click(); sel.click(); page.reload(wait_until='networkidle')
-  assert course.get_attribute('aria-expanded')=='false' and xp.get_attribute('aria-expanded')=='false'
-  assert sel.get_attribute('aria-expanded')=='false', 'selection is session-only, not persisted across reload'
-  for size in [{'width':390,'height':844},{'width':1440,'height':900}]:
-    page.set_viewport_size(size)
-    assert course.get_attribute('aria-expanded')=='false' and xp.get_attribute('aria-expanded')=='false'
-  ctx.close()
-  for mode in ['invalid','read-blocked','write-blocked']:
-    ctx,page=open_page(1440,900)
-    ctx.add_init_script("""(() => { localStorage.setItem('sd-achievement-course-collapsed','invalid'); localStorage.setItem('sd-achievement-xp-collapsed','invalid'); const mode='%s'; if(mode!='invalid'){ const m=mode=='read-blocked'?'getItem':'setItem', old=Storage.prototype[m]; Storage.prototype[m]=function(k,...a){ if(k.startsWith('sd-achievement-')) throw new DOMException('blocked','SecurityError'); return old.call(this,k,...a); }; } })()""" % mode)
-    page.reload(wait_until='networkidle')
-    course=page.locator('#achievement-course-toggle'); xp=page.locator('#achievement-xp-toggle')
-    assert course.get_attribute('aria-expanded')=='true' and xp.get_attribute('aria-expanded')=='true'
-    course.click(); xp.click()
-    assert course.get_attribute('aria-expanded')=='false' and xp.get_attribute('aria-expanded')=='false'
-    # Reloading application state re-renders, but must retain in-memory preferences.
-    page.evaluate("window.dispatchEvent(new Event('focus'))")
-    assert not page.errors, page.errors
-    ctx.close()
   browser.close()
 server.shutdown()
-print(json.dumps({'status':'PASS','viewports':results,'storage_fallbacks':3},ensure_ascii=False))
+print(json.dumps({'status':'PASS','viewports':results},ensure_ascii=False))
 `;
 
-test('achievement toggles: keyboard, ARIA, completion/undo, persistence and responsive layout', { skip: !available }, () => {
+test('course progress: keyboard, ARIA, completion/undo and responsive layout', { skip: !available }, () => {
   const result = spawnSync('python3', ['-c', runner], { cwd: new URL('..', import.meta.url), encoding: 'utf8', timeout: 180000, env: process.env });
   assert.equal(result.status, 0, result.error?.message || result.stderr || result.stdout);
   const report = JSON.parse(result.stdout.trim());
   assert.equal(report.status, 'PASS');
   assert.deepEqual(report.viewports, [[1440,900],[390,844],[375,667],[900,560]]);
-  assert.equal(report.storage_fallbacks, 3);
 });

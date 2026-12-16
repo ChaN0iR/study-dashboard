@@ -133,10 +133,20 @@ with sync_playwright() as p:
     else:
         report['sibling_cache_preserved_on_production'] = 'KNOWN_PRE_FIX_RELEASE_EXPLICIT_COMPATIBILITY_MODE'
 
-    note = page.get_by_role('button', name='快速筆記', exact=True)
-    expect(note).to_have_attribute('aria-expanded', 'true')
+    clean_layout = b'class="layout"' in actual_assets['index.html']
     page.locator('#n-title').fill('smoke unsent draft')
-    if single_recommendation:
+    if clean_layout:
+        expect(page.get_by_role('heading', name='推薦任務', exact=True)).to_be_visible()
+        expect(page.locator('#tasks > li')).to_have_count(1)
+        expect(page.locator('.rec')).to_have_count(0)
+        expect(page.locator('.desktop-card-toggle')).to_have_count(0)
+        expect(page.locator('.recall-room-card')).to_have_count(0)
+        page.reload(wait_until='networkidle')
+        expect(page.locator('#n-title')).to_have_value('smoke unsent draft')
+        report['clean_layout_and_note_draft'] = 'PASS'
+    elif single_recommendation:
+        note = page.get_by_role('button', name='快速筆記', exact=True)
+        expect(note).to_have_attribute('aria-expanded', 'true')
         expect(page.get_by_role('heading', name='推薦任務', exact=True)).to_be_visible()
         # Taipei bedtime can intentionally leave the recommendation empty.
         expect(page.locator('#tasks > li')).to_have_count(1)
@@ -150,6 +160,8 @@ with sync_playwright() as p:
         expect(page.locator('#n-title')).to_have_value('smoke unsent draft')
         report['single_recommendation_and_note_draft'] = 'PASS'
     else:
+        note = page.get_by_role('button', name='快速筆記', exact=True)
+        expect(note).to_have_attribute('aria-expanded', 'true')
         record = page.get_by_role('button', name='今日進度', exact=True)
         record.focus()
         page.keyboard.press('Enter')
@@ -183,10 +195,14 @@ with sync_playwright() as p:
                 page.get_by_role('button', name='筆記', exact=True).click()
                 expect(page.locator('#n-title')).to_be_visible()
             else:
-                expect(note).to_be_visible()
-                if single_recommendation:
+                if clean_layout:
+                    expect(page.locator('#n-title')).to_be_visible()
+                    expect(page.locator('main #focus')).to_be_visible()
+                elif single_recommendation:
+                    expect(note).to_be_visible()
                     expect(page.locator('.top > #focus')).to_be_visible()
                 else:
+                    expect(note).to_be_visible()
                     record.click()
                     expect(record).to_have_attribute('aria-expanded', 'true')
                     expect(note).to_have_attribute('aria-expanded', 'false')

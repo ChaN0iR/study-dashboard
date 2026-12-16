@@ -94,11 +94,11 @@ test('課程科目缺失或多科目時保留可用真實名稱，不添加時�
   ] });
   api.renderLessons();
   const text = nodes.get('lessons').textContent;
-  assert.match(text, /未知課程科目未提供/);
+  assert.match(text, /未知課程0\/2 堂 · 0%/);
   assert.match(text, /混合課程化學／物理/);
   assert.match(text, /下一堂：2026-10-20 · 第01堂/);
   assert.match(text, /下一堂：2026-10-21 · 第01堂/);
-  assert.doesNotMatch(text, /(?:固定 \d{2}:\d{2}|未配時)/);
+  assert.doesNotMatch(text, /(?:固定 \d{2}:\d{2}|未配時|科目未提供)/);
 });
 test('異常統計和只有 XP 沒有統計的課程均標未驗證', () => {
   const { api } = harness({ courseStats: [{ course: '普化', total: 1, done: 2 }], tasks: [task({ relatedCourses: ['物理'] })] });
@@ -135,25 +135,22 @@ test('固定時段缺失時不默認挪至其他窗口，輸入內容不被修�
   assert.equal(api.taskScheduleSlot(t, slots.filter((s) => s.start !== '15:45')), null);
   assert.equal(JSON.stringify(t), before);
 });
-test('畫面提供零 XP、未指派、完整堂數／進度，失敗或跨日標未驗證', () => {
+test('畫面精簡呈現總堂數與進度，拔除 XP 雜訊，失敗或跨日標未驗證', () => {
   const data = { today, tasks: [], lessons: [], courseStats: [{ course: '普化', subject: '化學', total: 4, done: 1 }] };
   const { api, nodes } = harness(data); api.renderLessons();
-  assert.match(nodes.get('achievement-summary').textContent, /0 XP/);
-  assert.match(nodes.get('achievement-summary').textContent, /1／4 堂/);
-  assert.match(nodes.get('achievement-summary').textContent, /25%/);
-  assert.match(nodes.get('lessons').textContent, /今日 0 XP/);
-  assert.doesNotMatch(nodes.get('achievement-summary').textContent, /null|undefined/);
+  assert.equal(nodes.get('lesson-count').textContent, '1 / 4 堂 · 25%');
+  assert.doesNotMatch(nodes.get('achievement-summary').textContent, /XP|null|undefined/);
+  assert.doesNotMatch(nodes.get('lessons').textContent, /XP|今日尚無已完成課次/);
   api.setState(data, false); api.renderLessons();
-  assert.match(nodes.get('achievement-summary').textContent, /未驗證/);
-  assert.match(nodes.get('lessons').textContent, /今日 XP 未驗證/);
+  assert.match(nodes.get('achievement-summary').textContent, /資料未驗證/);
   api.setState({ ...data, today: '2026-10-16' }); api.renderLessons();
-  assert.match(nodes.get('achievement-summary').textContent, /今日任務已得 XP未驗證/);
+  assert.match(nodes.get('achievement-summary').textContent, /資料未驗證/);
 });
-test('缺資料、待確認與未計分狀態可見', () => {
-  const { api, nodes } = harness({ tasks: [task({ estimatedMinutes: null }), task({ id: 'old', date: null })] });
-  api.setPending('t'); api.renderLessons(); const text = nodes.get('achievement-summary').textContent;
-  assert.match(text, /完整課程統計缺失/); assert.match(text, /1 筆已完成學習任務缺估時/);
-  assert.match(text, /1 筆已完成學習任務日期/); assert.match(text, /尚待儲存確認/);
+test('儲存中與缺統計狀態簡潔可見', () => {
+  const { api, nodes } = harness({ lessons: [{ course: '普化', done: true }], tasks: [task({ estimatedMinutes: null })] });
+  api.setPending('t'); api.renderLessons();
+  assert.equal(nodes.get('lesson-count').textContent, '已載入 1 / 1 堂');
+  assert.match(nodes.get('achievement-summary').textContent, /儲存確認中/);
 });
 
 test('科目窗口兩端都必須符合既有設定，不接受同起點但錯誤終點', () => {
@@ -187,13 +184,12 @@ test('混合完整及缺失統計時，摘要只列實際載入課次而非混�
   assert.equal(data.complete, false); assert.equal(data.total, 1); assert.equal(data.done, 1);
   assert.equal(data.rows.find((g) => g.course === '普化').total, 20);
 });
-test('示範模式不把任務或各課程合成積分當成真實 XP', () => {
+test('示範模式標示精簡且不渲染合成 XP 介面', () => {
   const { api, nodes } = harness({ tasks: [task()], courseStats: [{ course: '普化', total: 2, done: 1 }] }, '?demo=1');
   api.renderLessons();
-  assert.match(nodes.get('achievement-summary').textContent, /示範資料，不代表真實成就/);
-  assert.match(nodes.get('achievement-summary').textContent, /示範不計分/);
-  assert.doesNotMatch(nodes.get('achievement-summary').textContent, /10 XP/);
-  assert.doesNotMatch(nodes.get('lessons').textContent, /10 XP/);
+  assert.match(nodes.get('achievement-summary').textContent, /示範資料/);
+  assert.doesNotMatch(nodes.get('achievement-summary').textContent, /XP/);
+  assert.doesNotMatch(nodes.get('lessons').textContent, /XP/);
 });
 
 test('成就明細只列今日完成課次，歷史／未完成／缺完成日期不列，完整進度與 XP 不變', () => {
@@ -219,7 +215,7 @@ test('成就明細只列今日完成課次，歷史／未完成／缺完成日�
   assert.equal(JSON.stringify(lessons), before);
 });
 
-test('沒有今日完成課次顯示明確空狀態，缺全課統計仍保留載入進度', () => {
+test('沒有今日完成課次不重複顯示空狀態，缺全課統計仍保留已載入進度', () => {
   const { api, nodes } = harness({ lessons: [
     { id: 'old', course: '普化', title: '歷史課次', done: true, doneDate: '2026-10-16' },
     { id: 'open', course: '普化', title: '未完成課次', done: false },
@@ -229,8 +225,8 @@ test('沒有今日完成課次顯示明確空狀態，缺全課統計仍保留�
   assert.equal(data.rows[0].total, 2); assert.equal(data.rows[0].done, 1);
   assert.equal(data.rows[0].items.length, 0);
   api.renderLessons();
-  assert.match(nodes.get('lessons').textContent, /今日尚無已完成課次/);
-  assert.match(nodes.get('lessons').textContent, /已載入 1\/2 堂 · 全課進度未驗證/);
+  assert.doesNotMatch(nodes.get('lessons').textContent, /今日尚無已完成課次/);
+  assert.match(nodes.get('lessons').textContent, /已載入 1\/2 堂/);
 });
 
 test('跨日不沿用舊 state.today 顯示昨日勾選，取消完成立即自明細消失', () => {
