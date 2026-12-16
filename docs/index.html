@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f8f8f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="讀書">
 <link rel="manifest" href="manifest.webmanifest?v=stethoscope-1">
@@ -32,51 +32,57 @@
 <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
 <main class="layout">
   <div class="col col-primary">
-    <section id="now" class="card now-card" data-tab="today"></section>
+    <div class="hero-surface">
+      <section id="now" class="card now-card" data-tab="today"></section>
 
-    <section class="card tasks-card" data-tab="today">
-      <div class="section-head">
-        <h2>推薦任務 <span id="task-count" hidden></span></h2>
-      </div>
-      <p id="task-policy-note" class="muted" hidden></p>
-      <ul id="tasks" class="list"></ul>
-    </section>
+      <section class="card tasks-card" data-tab="today">
+        <div class="section-head">
+          <h2>推薦任務 <span id="task-count" hidden></span></h2>
+        </div>
+        <p id="task-policy-note" class="muted" hidden></p>
+        <ul id="tasks" class="list"></ul>
+      </section>
 
-    <section class="card focus" id="focus" data-tab="focus" aria-label="專注計時">
-      <div class="fc-head">
-        <span class="fc-label" id="fc-heading" role="heading" aria-level="2" aria-live="polite" aria-atomic="true">專注</span>
-        <button type="button" class="fc-hist" id="fc-hist" aria-label="專注紀錄" title="專注紀錄"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="17" r="3.5"/><path d="M18 15.6v1.6l1 .6"/></svg></button>
-      </div>
-      <button type="button" class="fc-main" id="fc-main" aria-expanded="false" aria-controls="fc-subj" aria-label="專注；顯示今日總時間；點擊選擇科目" aria-busy="false">
-        <span class="fc-time" id="fc-time">0:00:00</span>
-        <span class="fc-hint" id="fc-hint">點擊選擇科目</span>
-      </button>
-      <div class="fc-subj" id="fc-subj" role="group" aria-label="選擇計時科目" hidden>
-        <button type="button" data-s="英文" aria-pressed="false">英文</button>
-        <button type="button" data-s="化學" aria-pressed="false">化學</button>
-        <button type="button" data-s="生物" aria-pressed="false">生物</button>
-        <button type="button" data-s="物理" aria-pressed="false">物理</button>
-        <button type="button" data-s="生化" aria-pressed="false">生化</button>
-      </div>
-    </section>
+      <section class="card focus" id="focus" data-tab="focus" aria-label="專注計時">
+        <div class="fc-bar-row">
+          <button type="button" class="fc-main" id="fc-main" aria-expanded="false" aria-controls="fc-subj" aria-label="專注；顯示今日總時間；點擊選擇科目" aria-busy="false">
+            <span class="fc-meta">
+              <span class="fc-label-wrap"><i class="fc-dot" aria-hidden="true"></i><span class="fc-label" id="fc-heading" role="heading" aria-level="2" aria-live="polite" aria-atomic="true">專注</span></span>
+              <span class="fc-hint" id="fc-hint">點擊選擇科目</span>
+            </span>
+            <span class="fc-time" id="fc-time">0:00:00</span>
+          </button>
+          <button type="button" class="fc-hist" id="fc-hist" aria-label="專注紀錄" title="專注紀錄"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="17" r="3.5"/><path d="M18 15.6v1.6l1 .6"/></svg></button>
+        </div>
+        <div class="fc-subj" id="fc-subj" role="group" aria-label="選擇計時科目" hidden>
+          <button type="button" data-s="英文" aria-pressed="false">英文</button>
+          <button type="button" data-s="化學" aria-pressed="false">化學</button>
+          <button type="button" data-s="生物" aria-pressed="false">生物</button>
+          <button type="button" data-s="物理" aria-pressed="false">物理</button>
+          <button type="button" data-s="生化" aria-pressed="false">生化</button>
+        </div>
+      </section>
+    </div>
 
     <section class="card note-card" data-tab="notes">
       <div class="section-head">
         <h2>快速筆記</h2>
       </div>
-      <div class="note-content">
-        <div class="note-row">
-          <input id="n-title" type="text" aria-label="標題" placeholder="標題">
-          <select id="n-subject" aria-label="科目"><option value="">科目</option></select>
+      <div class="note-sheet">
+        <div class="note-content">
+          <div class="note-row">
+            <input id="n-title" type="text" aria-label="標題" placeholder="標題（選填）">
+            <select id="n-subject" aria-label="科目"><option value="">科目</option></select>
+          </div>
+          <ul id="n-draft" class="n-draft"></ul>
+          <textarea id="n-points" rows="3" aria-label="內容" placeholder="寫下重點、問題或靈感…"></textarea>
         </div>
-        <ul id="n-draft" class="n-draft"></ul>
-        <textarea id="n-points" rows="3" aria-label="內容" placeholder="寫下重點、問題或靈感…"></textarea>
-      </div>
-      <div class="note-actions">
-        <button id="n-photo" class="ghost" type="button">照片</button>
-        <button id="n-clear" class="ghost" type="button">清除</button>
-        <input id="n-file" type="file" accept="image/*" multiple hidden>
-        <button id="save-note" class="primary n-save" type="button">送出筆記</button>
+        <div class="note-actions">
+          <button id="n-photo" class="text-btn" type="button">照片</button>
+          <button id="n-clear" class="text-btn" type="button">清除</button>
+          <input id="n-file" type="file" accept="image/*" multiple hidden>
+          <button id="save-note" class="primary n-save" type="button">送出筆記</button>
+        </div>
       </div>
     </section>
   </div>
@@ -87,10 +93,11 @@
         <h2>課程進度</h2>
         <span id="lesson-count" class="muted"></span>
       </div>
+      <div id="progress-track" class="progress-overview" hidden></div>
       <div class="achievement-content">
+        <ul id="lessons" class="list"></ul>
         <div id="achievement-summary" aria-label="課程進度摘要"></div>
         <section id="reschedule-card" class="reschedule-card" aria-label="進度重排待審" hidden></section>
-        <ul id="lessons" class="list"></ul>
         <details id="skipped-wrap" class="subtle-details" hidden><summary>已跳過</summary><ul id="skipped" class="list"></ul></details>
       </div>
     </section>

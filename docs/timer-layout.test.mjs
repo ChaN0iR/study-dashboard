@@ -90,7 +90,12 @@ const cssChecks = String.raw`
     else { focus.classList.remove('is-running', 'is-choosing'); subj.hidden = true; heading.textContent = '專注'; time.textContent = '0:00:00'; }
     shortcutChecks();
     check(visible(heading) && visible(hist) && visible(time), 'timer controls must remain visible');
-    check(center(box(time), box(main)), 'clock is not centered inside main control');
+    if (innerWidth >= 900) {
+      check(box(heading).right < box(time).left, 'desktop timer label and clock should align horizontally without overlap');
+      check(box(hist).left >= box(main).right - 1, 'desktop history button should sit cleanly beside main timer');
+    } else {
+      check(center(box(time), box(main)), 'mobile clock is not centered inside main control');
+    }
     check(box(main).width <= innerWidth + 1 && box(focus).right <= innerWidth + 1, 'timer overflows viewport');
     check(!overlap(box(heading), box(hist)), 'timer label overlaps history button');
     if (state === 'picker') {

@@ -187,24 +187,23 @@
     const idx = slots.findIndex((s) => now.min >= toMin(s.start) && now.min < toMin(s.end));
     const slot = activeScheduleSlot = idx >= 0 ? slots[idx] : null;
     activeScheduleKey = `${now.date}|${slot?.start || "none"}|${slot?.name || ""}`;
-    box.append(el("h2", {}, "現在"));
-    let title, meta;
     if (idx >= 0) {
       const left = toMin(slot.end) - now.min;
-      title = slot.name;
-      meta = `${slot.start}–${slot.end}　剩 ${left} 分鐘`;
       const pct = ((now.min - toMin(slot.start)) / (toMin(slot.end) - toMin(slot.start))) * 100;
-      box.append(el("div", { class: "now-name" }, title), el("div", { class: "now-meta" }, meta),
-        el("div", { class: "bar" }, el("i", { style: `width:${pct.toFixed(0)}%` })));
       const nx = slots[idx + 1];
-      box.append(el("div", { class: "now-meta" }, nx ? `下一段　${nx.start} ${nx.name}` : `${C.BED} 上床`));
+      box.append(
+        el("div", { class: "now-head" }, el("h2", {}, "現在"), el("span", { class: "now-time" }, `${slot.start}–${slot.end} · 剩 ${left} 分鐘`)),
+        el("div", { class: "now-name" }, slot.name),
+        el("div", { class: "bar" }, el("i", { style: `width:${pct.toFixed(0)}%` })),
+        el("div", { class: "now-next" }, nx ? `下一段 · ${nx.start} ${nx.name}` : `${C.BED} 上床`));
     } else {
       const next = slots.find((s) => toMin(s.start) > now.min);
       const late = now.min >= toMin(C.BED) || now.min < toMin(C.WAKE);
-      box.append(el("div", { class: "now-name" }, late ? "休息／睡覺" : "空檔"),
-        el("div", { class: "now-meta" }, next ? `下一段　${next.start} ${next.name}` : `${C.WAKE} 起床`));
+      box.append(
+        el("div", { class: "now-head" }, el("h2", {}, "現在"), el("span", { class: "now-time" }, next ? `下一段 · ${next.start} ${next.name}` : `${C.WAKE} 起床`)),
+        el("div", { class: "now-name" }, late ? "休息／睡覺" : "空檔"));
     }
-    if (slot?.tips?.length) box.append(el("ul", { class: "list" }, slot.tips.map((x) => el("li", { class: "item" }, el("div", { class: "t" }, x)))));
+    if (slot?.tips?.length) box.append(el("ul", { class: "list now-tips" }, slot.tips.map((x) => el("li", { class: "item" }, el("div", { class: "t" }, x)))));
   }
 
   const TASK_TAG_STYLES = { "預習": "tag-prestudy", "初學": "tag-learn", "複習": "tag-review", "週複習": "tag-review", "練習": "tag-practice", "推薦": "tag-recommended", "備用": "tag-backup", "生活": "tag-neutral" };
@@ -603,7 +602,7 @@
     else if (expired) box.append(el("p", { class: "reschedule-conflict", role: "alert" }, "提案已過期，禁止核准；請重新載入最新提案。"));
     else {
       const n = Array.isArray(p.items) ? p.items.length : 0;
-      const b = el("button", { class: "primary reschedule-approve", type: "button", disabled: rescheduleApproving || p.state !== "pending" || expired,
+      const b = el("button", { class: "ghost reschedule-approve", type: "button", disabled: rescheduleApproving || p.state !== "pending" || expired,
         onclick: () => approveReschedule() }, rescheduleApproving ? "核准中…" : `核准這 ${n} 堂週次調整`);
       box.append(b);
     }
@@ -700,18 +699,20 @@
         ? (data.complete ? `${data.done} / ${data.total} 堂 · ${pct}%` : `已載入 ${data.done} / ${data.total} 堂`)
         : "";
     }
+    const trackNode = $("progress-track");
+    if (trackNode) {
+      trackNode.hidden = !(data.complete && pct !== null);
+      trackNode.replaceChildren(...(data.complete && pct !== null
+        ? [el("div", { class: "prog-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct), "aria-label": "總課程進度" },
+            el("i", { style: `width:${pct}%` }))]
+        : []));
+    }
     const statusText = DEMO ? "示範資料"
       : !verified ? "資料未驗證，請重新載入"
       : (pendingTaskWrites.size || pendingLessonWrites.size) ? "儲存確認中…"
       : "";
-    const summaryItems = [];
-    if (data.complete && pct !== null) {
-      summaryItems.push(el("div", { class: "progress-overview" },
-        el("div", { class: "prog-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct), "aria-label": "總課程進度" },
-          el("i", { style: `width:${pct}%` }))));
-    }
+    const summaryItems = [renderCourseSelection()];
     if (statusText) summaryItems.push(el("p", { class: "progress-status", role: "status" }, statusText));
-    summaryItems.push(renderCourseSelection());
     $("achievement-summary").replaceChildren(...summaryItems);
 
     const rows = [];
