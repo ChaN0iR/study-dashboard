@@ -15,7 +15,7 @@
   if (qs.get("api")) localStorage.setItem("apiBase", qs.get("api"));
   const apiBase = () => (localStorage.getItem("apiBase") || C.API_BASE || "").replace(/\/+$/, "");
 
-  let state = { tasks: [], lessons: [], record: null, today: "" };
+  let state = { tasks: [], lessons: [], record: null, today: "", examDate: null };
   const pendingTaskWrites = new Set();
   const pendingLessonWrites = new Set();
   let xpVerified = false;
@@ -24,6 +24,40 @@
   let activeScheduleKey = "";
   let rescheduleProposal = null;
   let rescheduleApproving = false;
+  let focusApi = { activeSubject: () => null, isBusy: () => false, startForSubject: () => {}, stop: () => {} };
+
+  // Single exam-date calendar helpers: countdown, exam week, and reschedule previews share one source.
+  const DAY_MS = 86400000;
+  const shiftIsoDate = (iso, days) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+  const mondayOf = (iso) => shiftIsoDate(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const weekNumberOf = (weekStart) => `W${String(1 + Math.round((Date.parse(`${weekStart}T00:00:00Z`) - Date.parse("2026-10-12T00:00:00Z")) / (7 * DAY_MS))).padStart(2, "0")}`;
+  function activeExamDate() {
+    return typeof state.examDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(state.examDate) ? state.examDate : C.EXAM_DATE;
+  }
+  function examCalendar(dateStr = activeExamDate()) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+    const [, m, d] = dateStr.split("-").map(Number);
+    const examWeekStart = mondayOf(dateStr);
+    const bufferWeekStart = shiftIsoDate(examWeekStart, -7);
+    return {
+      date: dateStr, monthDay: `${m}/${d}`, zhDate: `${m} 月 ${d} 日`,
+      examWeekStart, examWeekLabel: weekNumberOf(examWeekStart),
+      bufferWeekStart, bufferWeekLabel: weekNumberOf(bufferWeekStart),
+    };
+  }
+  function renderCountdown() {
+    const el2 = $("countdown");
+    const exam = examCalendar();
+    if (!el2 || !exam) return;
+    const today = state.today || taipeiNow().date;
+    const days = Math.round((Date.parse(`${exam.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS);
+    el2.replaceChildren(...(days > 0
+      ? [Object.assign(document.createElement("span"), { className: "dl", textContent: `倒數 ${days} 天` }),
+         Object.assign(document.createElement("span"), { className: "ds", textContent: `${days} 天` })]
+      : days === 0 ? [document.createTextNode("今天考試")] : []));
+    const link = $("exam-link");
+    if (link && C.EXAM_NOTICE_URL) link.href = C.EXAM_NOTICE_URL;
+  }
 
   // ---------- helpers ----------
   function el(tag, props = {}, ...kids) {
@@ -71,31 +105,50 @@
   function demoInit() {
     const d = taipeiNow().date;
     const now = Date.now();
+    const exam = examCalendar(C.EXAM_DATE);
     demoDb = {
       today: d,
+      examDate: exam?.date || C.EXAM_DATE,
       tasks: [
-        { id: "t1", title: "Anki：清完到期卡＋新卡 20 張", done: true, skipped: false, source: "今日", order: 1 },
-        { id: "t2", title: "普化先修 第02-1堂＋講義練習題", done: false, skipped: false, source: "今日", order: 2 },
-        { id: "t3", title: "生化先修 第01-2堂", done: false, skipped: false, source: "今日", order: 3 },
-        { id: "t4", title: "複習物理先修 第01-1堂（約 45 分）", done: false, skipped: false, source: "今日", order: 4 },
-        { id: "t5", title: "重量訓練＋洗澡", done: false, skipped: false, source: "今日", order: 5 },
-        { id: "t6", title: "英文主課 第02-1堂 前半", done: false, skipped: false, source: "推薦", order: 6 },
-        { id: "t7", title: "錯題回顧：普化先修 第01堂", done: false, skipped: false, source: "今日", order: 7 },
-        { id: "t8", title: "填 YPT 小時／分鐘＋心得＋重點", done: false, skipped: false, source: "今日", order: 8 },
-        { id: "t9", title: "生物學 第05-1堂", done: false, skipped: true, source: "備用", order: 9 },
+        { id: "t1", title: "Anki：清完到期卡＋新卡 20 張", done: true, skipped: false, source: "今日", order: 1, estimatedMinutes: 20 },
+        { id: "t2", title: "普化先修 第02-1堂＋講義練習題", done: false, skipped: false, source: "今日", order: 2, type: "初學", estimatedMinutes: 80, relatedSubjects: ["化學"], relatedCourses: ["普化先修"] },
+        { id: "t2s", title: "複習週期表錯題 2 題", done: false, skipped: false, source: "今日", order: 3, type: "複習", estimatedMinutes: 8, relatedSubjects: ["化學"], relatedCourses: ["普化先修"] },
+        { id: "t3", title: "生化先修 第01-2堂", done: false, skipped: false, source: "今日", order: 4, type: "初學", estimatedMinutes: 82, relatedSubjects: ["生化"], relatedCourses: ["生化先修"] },
+        { id: "t3s", title: "複習胺基酸性質速測", done: false, skipped: false, source: "今日", order: 5, type: "複習", estimatedMinutes: 8, relatedSubjects: ["生化"], relatedCourses: ["生化先修"] },
+        { id: "t4", title: "複習物理先修 第01-1堂（約 45 分）", done: false, skipped: false, source: "今日", order: 6, type: "複習", estimatedMinutes: 45, relatedSubjects: ["物理"], relatedCourses: ["物理先修"] },
+        { id: "t4s", title: "複習力矩錯題 1 題", done: false, skipped: false, source: "今日", order: 7, type: "複習", estimatedMinutes: 8, relatedSubjects: ["物理"], relatedCourses: ["物理先修"] },
+        { id: "t5", title: "重量訓練＋洗澡", done: false, skipped: false, source: "今日", order: 8, type: "生活" },
+        { id: "t6", title: "英文主課 第02-1堂 前半", done: false, skipped: false, source: "推薦", order: 9, type: "初學", estimatedMinutes: 45, relatedSubjects: ["英文"], relatedCourses: ["英文主課"] },
+        { id: "t6s", title: "複習易錯單字 15 個", done: false, skipped: false, source: "今日", order: 10, type: "複習", estimatedMinutes: 8, relatedSubjects: ["英文"], relatedCourses: ["英文主課"] },
+        { id: "t7", title: "錯題回顧：普化先修 第01堂", done: false, skipped: false, source: "今日", order: 11, type: "複習", estimatedMinutes: 15, relatedSubjects: ["化學"], relatedCourses: ["普化先修"] },
+        { id: "t8", title: "填 YPT 小時／分鐘＋心得＋重點", done: false, skipped: false, source: "今日", order: 12, type: "生活" },
+        { id: "t9", title: "生物學 第05-1堂", done: false, skipped: true, source: "備用", order: 13, relatedSubjects: ["生物"], relatedCourses: ["生物學"] },
       ],
       record: { id: "r1", hours: 1, minutes: 40, ypt: "1h40m", review: "示範資料：早上順，下午亂。", points: "化學：週期表", mood: "普通", completion: null },
-      lessons: [
-        { id: "l1", title: "普化先修 第01-1堂", done: true, status: "完成", subject: "化學", minutes: 80, week: "W01 10/14–10/18", reviews: 1, order: 1 },
-        { id: "l2", title: "普化先修 第02-1堂", done: false, status: "未開始", subject: "化學", minutes: 82, week: "W01 10/14–10/18", reviews: 0, order: 2 },
-        { id: "l3", title: "生化先修 第01-2堂", done: false, status: "未開始", subject: "生化", minutes: 82, week: "W01 10/14–10/18", reviews: 0, order: 3 },
-        { id: "l4", title: "物理先修 第01-1堂", done: true, status: "完成", subject: "物理", minutes: 45, week: "W01 10/14–10/18", reviews: 0, order: 4 },
+      courseStats: [
+        { course: "普化先修", subject: "化學", subjects: ["化學"], total: 24, done: 2, order: 1, nextUpcoming: { title: "普化先修 第02-1堂", weekStart: d } },
+        { course: "生化先修", subject: "生化", subjects: ["生化"], total: 20, done: 1, order: 2, nextUpcoming: { title: "生化先修 第01-2堂", weekStart: d } },
+        { course: "物理先修", subject: "物理", subjects: ["物理"], total: 18, done: 1, order: 3, nextUpcoming: { title: "物理先修 第01-2堂", weekStart: d } },
+        { course: "生物學", subject: "生物", subjects: ["生物"], total: 36, done: 8, order: 4, nextUpcoming: { title: "生物學 第05-1堂", weekStart: d } },
+        { course: "英文主課", subject: "英文", subjects: ["英文"], total: 24, done: 2, order: 5, nextUpcoming: { title: "英文主課 第02-1堂", weekStart: d } },
       ],
-      reschedule: {
-        id: "demo-reschedule-1", state: "pending", expiresAt: "2027-03-20T23:59:59+08:00",
-        reason: "示範：避開考試週，保留 2027-03-15 那週與 3 月 20 日考試日。",
-        items: [{ id: "l2", title: "普化先修 第02-1堂", before: { week: "W01", weekStart: "2026-10-12" }, after: { week: "W22", weekStart: "2027-03-15" }, reason: "考試前保留緩衝，順延至考試週後。" }]
-      },
+      lessons: [
+        { id: "l1", course: "普化先修", title: "普化先修 第01-1堂", done: true, doneDate: d, status: "完成", subject: "化學", minutes: 80, week: "W01", weekStart: "2026-10-12", reviews: 1, order: 1 },
+        { id: "l2", course: "普化先修", title: "普化先修 第02-1堂", done: false, status: "未開始", subject: "化學", minutes: 82, week: "W10", weekStart: d, reviews: 0, order: 2 },
+        { id: "l3", course: "生化先修", title: "生化先修 第01-2堂", done: false, status: "未開始", subject: "生化", minutes: 82, week: "W10", weekStart: d, reviews: 0, order: 3 },
+        { id: "l4", course: "物理先修", title: "物理先修 第01-1堂", done: true, status: "完成", subject: "物理", minutes: 45, week: "W01", weekStart: "2026-10-12", reviews: 0, order: 4 },
+        { id: "l5", course: null, title: "補充講義（尚未指定課程）", done: false, status: "未開始", subject: "化學", minutes: 30, week: "W10", weekStart: d, reviews: 0, order: 5 },
+      ],
+      reschedule: exam ? {
+        id: "demo-reschedule-1", state: "pending", expiresAt: `${exam.date}T23:59:59+08:00`,
+        reason: `示範：以 ${exam.monthDay} 筆試為基準，避開 ${exam.examWeekStart} 考試週，移至考前週。`,
+        items: [{
+          id: "l2", title: "普化先修 第02-1堂", estimatedMinutes: 82,
+          before: { week: exam.examWeekLabel, weekStart: exam.examWeekStart },
+          after: { week: exam.bufferWeekLabel, weekStart: exam.bufferWeekStart },
+          reason: `避開 ${exam.monthDay} 考試週，提前至考前週。`,
+        }],
+      } : null,
       focus: {
         now, today: d, active: null, todayDoneSec: 6000,
         sessions: [
@@ -187,24 +240,25 @@
     const idx = slots.findIndex((s) => now.min >= toMin(s.start) && now.min < toMin(s.end));
     const slot = activeScheduleSlot = idx >= 0 ? slots[idx] : null;
     activeScheduleKey = `${now.date}|${slot?.start || "none"}|${slot?.name || ""}`;
-    box.append(el("h2", {}, "現在"));
-    let title, meta;
     if (idx >= 0) {
       const left = toMin(slot.end) - now.min;
-      title = slot.name;
-      meta = `${slot.start}–${slot.end}　剩 ${left} 分鐘`;
       const pct = ((now.min - toMin(slot.start)) / (toMin(slot.end) - toMin(slot.start))) * 100;
-      box.append(el("div", { class: "now-name" }, title), el("div", { class: "now-meta" }, meta),
-        el("div", { class: "bar" }, el("i", { style: `width:${pct.toFixed(0)}%` })));
       const nx = slots[idx + 1];
-      box.append(el("div", { class: "now-meta" }, nx ? `下一段　${nx.start} ${nx.name}` : `${C.BED} 上床`));
+      box.append(
+        el("div", { class: "now-head" }, el("h2", {}, "現在"), el("span", { class: "now-time" }, `${slot.start}–${slot.end}`)),
+        el("div", { class: "now-main" },
+          el("div", { class: "now-name" }, slot.name),
+          el("div", { class: "now-left" }, `剩 ${left} 分鐘`)),
+        el("div", { class: "bar" }, el("i", { style: `width:${pct.toFixed(0)}%` })),
+        el("div", { class: "now-next" }, nx ? `下一段 · ${nx.start} ${nx.name}` : `${C.BED} 上床`));
     } else {
       const next = slots.find((s) => toMin(s.start) > now.min);
       const late = now.min >= toMin(C.BED) || now.min < toMin(C.WAKE);
-      box.append(el("div", { class: "now-name" }, late ? "休息／睡覺" : "空檔"),
-        el("div", { class: "now-meta" }, next ? `下一段　${next.start} ${next.name}` : `${C.WAKE} 起床`));
+      box.append(
+        el("div", { class: "now-head" }, el("h2", {}, "現在"), el("span", { class: "now-time" }, next ? `下一段 · ${next.start} ${next.name}` : `${C.WAKE} 起床`)),
+        el("div", { class: "now-main" }, el("div", { class: "now-name" }, late ? "休息／睡覺" : "空檔")));
     }
-    if (slot?.tips?.length) box.append(el("ul", { class: "list" }, slot.tips.map((x) => el("li", { class: "item" }, el("div", { class: "t" }, x)))));
+    if (slot?.tips?.length) box.append(el("ul", { class: "list now-tips" }, slot.tips.map((x) => el("li", { class: "item" }, el("div", { class: "t" }, x)))));
   }
 
   const TASK_TAG_STYLES = { "預習": "tag-prestudy", "初學": "tag-learn", "複習": "tag-review", "週複習": "tag-review", "練習": "tag-practice", "推薦": "tag-recommended", "備用": "tag-backup", "生活": "tag-neutral" };
@@ -450,7 +504,20 @@
     const dialog = $("task-detail-dialog");
     if (!dialog.open) dialog.showModal();
   }
-  function taskItem(t) {
+  function taskDurationMinutes(t) {
+    const est = Number(t?.estimatedMinutes);
+    if (Number.isFinite(est) && est > 0) return Math.round(est);
+    const match = String(t?.title || "").match(/約?\s*(\d+)\s*分(?:鐘)?/);
+    return match && Number(match[1]) > 0 ? Number(match[1]) : null;
+  }
+  function taskStartSubject(t, slot) {
+    const direct = taskSubject(t);
+    if (direct && (C.SUBJECTS || []).includes(direct)) return direct;
+    const slotName = String(slot?.name || "");
+    const fromSlot = (C.SUBJECTS || []).find((s) => slotName.includes(s));
+    return fromSlot || "其他";
+  }
+  function taskItem(t, { primaryAction = false, remainingMin = null } = {}) {
     const labels = [];
     labels.push(...taskStages(t));
     if (t.carryover === true) labels.push("補做");
@@ -461,9 +528,11 @@
     if (source && source !== "今日") labels.push(source);
     else if (/推薦/.test(String(t.title || "")) && !labels.includes("推薦")) labels.push("推薦");
     if (isLifeTask(t)) labels.push("生活");
-    const badges = labels.map((label) => el("span", { class: `tag ${TASK_TAG_STYLES[label] || "tag-neutral"}` }, label));
+    const badges = primaryAction
+      ? labels.filter((l) => ["補做", "等待前置", "回想室"].includes(l)).map((label) => el("span", { class: `tag ${TASK_TAG_STYLES[label] || "tag-neutral"}` }, label))
+      : labels.map((label) => el("span", { class: `tag ${TASK_TAG_STYLES[label] || "tag-neutral"}` }, label));
     const subject = isLifeTask(t) ? null : taskSubject(t);
-    const suffix = SUBJECT_MARKS[subject] ? el("span", { class: "task-subject-suffix", "data-subject": subject, title: `科目：${subject}` }, `${subject} ${SUBJECT_MARKS[subject]}`) : null;
+    const suffix = SUBJECT_MARKS[subject] ? el("span", { class: "task-subject-suffix", "data-subject": subject, title: `科目：${subject}` }, subject) : null;
     const taskText = taskSummary(t);
     const schedule = taskViewNow();
     const currentSlot = schedule.slots.find((s) => schedule.now.min >= toMin(s.start) && schedule.now.min < toMin(s.end)) || null;
@@ -484,50 +553,88 @@
       },
     }, taskText);
     syncTaskActivityAccessibility(activityNode);
-    const title = el("span", { class: "task-title" }, activityNode, badges);
+    const dur = primaryAction ? taskDurationMinutes(t) : null;
+    const durNode = dur && !/約?\s*\d+\s*分/.test(taskText)
+      ? el("span", { class: "task-duration" }, `· 約 ${dur} 分鐘`)
+      : null;
+    const title = el("span", { class: "task-title" }, activityNode, durNode, badges);
+    const hasExplicitTime = typeof t.scheduledTime === "string" && !!t.scheduledTime.trim();
     const courseSlot = taskCourseSlot(t, schedule.slots);
-    const timeNote = courseSlot.applies ? el("span", { class: "task-time" }, courseSlot.slot
-      ? (typeof t.scheduledTime === "string" && t.scheduledTime.trim() ? `${t.scheduledTime} · 排定時段` : `${courseSlot.slot.start}–${courseSlot.slot.end} · 固定科目時段`) : courseSlot.reason) : null;
+    const timeNote = courseSlot.applies && (hasExplicitTime || !courseSlot.slot)
+      ? el("span", { class: "task-time" }, courseSlot.slot ? `${t.scheduledTime} · 排定時段` : courseSlot.reason)
+      : (primaryAction && dur && remainingMin !== null && dur > remainingMin
+        ? el("span", { class: "task-time" }, `本段剩 ${remainingMin} 分鐘，可先做前段`)
+        : null);
     const copy = el("div", { class: "t task-copy" }, title, timeNote);
     const pending = pendingTaskWrites.has(t.id);
-    return el("li", { class: "item task-item" + (t.done ? " done" : "") + (blocked ? " blocked" : "") + (isCurrent ? " is-current" : "") },
+    const canStart = primaryAction && !t.done && !t.skipped && !blocked;
+    const startSubj = canStart ? taskStartSubject(t, currentSlot) : null;
+    const runningThis = canStart && focusApi.activeSubject() === startSubj;
+    const startBtn = canStart ? el("button", {
+      id: "task-start-btn", type: "button",
+      class: runningThis ? "ghost task-start is-running" : "primary task-start",
+      disabled: pending || focusApi.isBusy(),
+      "aria-label": runningThis ? `結束 ${startSubj} 計時` : `開始 ${taskText} 並計時 ${startSubj}`,
+      onclick: () => runningThis ? focusApi.stop() : focusApi.startForSubject(startSubj),
+    }, runningThis ? "結束" : "開始") : null;
+    const skipBtn = t.skipped ? el("button", { class: "ghost", disabled: pending, onclick: () => skipTask(t, false) }, "恢復")
+      : t.done ? null : el("button", { class: primaryAction ? "text-btn task-skip" : "ghost", disabled: pending, onclick: () => skipTask(t, true) }, "跳過");
+    const actions = startBtn ? el("div", { class: "task-actions" }, startBtn, skipBtn) : skipBtn;
+    return el("li", { class: "item task-item" + (t.done ? " done" : "") + (blocked ? " blocked" : "") + (isCurrent ? " is-current" : "") + (primaryAction ? " task-hero-item" : "") },
       el("button", { class: "chk", role: "checkbox", "aria-checked": String(t.done), "aria-label": t.done ? "取消完成" : blocked ? "等待前置任務完成" : "標記完成", disabled: taskCheckboxDisabled(t, pending), onclick: () => toggleTask(t) }),
       suffix,
       copy,
-      t.skipped ? el("button", { class: "ghost", disabled: pending, onclick: () => skipTask(t, false) }, "恢復")
-        : t.done ? null : el("button", { class: "ghost", disabled: pending, onclick: () => skipTask(t, true) }, "跳過"));
+      actions);
   }
   let recommendationId = null;
   function renderTasks() {
     const schedule = taskViewNow(), slots = schedule.slots;
+    const activeSlot = slots.find((slot) => schedule.now.min >= toMin(slot.start) && schedule.now.min < toMin(slot.end)) || null;
+    const remainingMin = activeSlot ? Math.max(0, toMin(activeSlot.end) - schedule.now.min) : null;
     const sortOptions = {
       today: state.today || schedule.now.date,
       nowMin: schedule.now.min, weekday: schedule.now.wd, slots, bedMinute: toMin(C.BED),
-      activeSlot: slots.find((slot) => schedule.now.min >= toMin(slot.start) && schedule.now.min < toMin(slot.end)) || null,
+      activeSlot,
       isStudyTask, isLifeTask, getSlot: (task) => taskScheduleSlot(task, slots),
     };
     const pending = pendingTaskWrites.has(recommendationId) ? taskWriteTarget({ id: recommendationId }) : null;
     const candidates = schedule.view.tasks.filter((task) =>
       task.id && !task.done && !task.skipped && !taskBlocked(task) && isStudyTask(task) && !isLifeTask(task));
     candidates.sort((a, b) => Number(a.carryover) - Number(b.carryover) || compareTaskDisplay(a, b, sortOptions));
-    const recommended = pending || candidates[0];
+    let recommended = pending;
+    if (!recommended && candidates.length) {
+      const top = candidates[0];
+      const topDur = taskDurationMinutes(top);
+      const fits = (task) => {
+        const d = taskDurationMinutes(task);
+        return d !== null && remainingMin !== null && d <= remainingMin;
+      };
+      if (remainingMin !== null && topDur !== null && topDur > remainingMin) {
+        recommended = candidates.find((task) => taskDisplayIsCurrent(task, sortOptions) && fits(task))
+          || candidates.find(fits)
+          || top;
+      } else {
+        recommended = top;
+      }
+    }
     recommendationId = recommended?.id ?? null;
 
     const note = $("task-policy-note");
     note.hidden = !schedule.view.suppression;
-    note.textContent = schedule.view.suppression === "rest" ? "週日可以挑一項複習或補課。其他課程可到「成就」查看。"
+    note.textContent = schedule.view.suppression === "rest" ? "週日可以挑一項複習或補課，其他課程可到「進度」查看。"
       : schedule.view.suppression === "quiet" ? "睡前先休息，明天再繼續。" : "";
     const restLesson = !recommended && schedule.view.suppression === "rest" &&
       schedule.now.min < TaskPolicy.quietStart(slots, toMin(C.BED)) ?
       courseSelectionData().lessons.find((lesson) => !lessonChoiceBlocked(lesson)) : null;
     $("task-count").textContent = recommended ? (recommended.done ? "1/1" : "0/1") : "";
-    $("tasks").replaceChildren(recommended ? taskItem(recommended) : restLesson ? lessonChoiceItem(restLesson)
+    $("tasks").replaceChildren(recommended ? taskItem(recommended, { primaryAction: true, remainingMin }) : restLesson ? lessonChoiceItem(restLesson)
       : el("li", { class: "empty", role: "status" }, "目前沒有可做的推薦任務"));
     const skipped = $("skipped-wrap");
     if (skipped) {
       skipped.hidden = !schedule.view.skipped.length;
-      $("skipped").replaceChildren(...schedule.view.skipped.map(taskItem));
+      $("skipped").replaceChildren(...schedule.view.skipped.map((t) => taskItem(t)));
     }
+    syncCourseSettingsBadge();
   }
 
   function achievementData() {
@@ -557,10 +664,19 @@
       const done = g.complete ? g.done : loaded.filter((l) => l.done === true).length;
       return { ...g, name: g.name || g.course || key, items, total, done, pct: total ? Math.round(done / total * 100) : null, points: points.byCourse.get(g.course || key) || 0 };
     }).sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999) || a.name.localeCompare(b.name));
+    const assignedRows = rows.filter((g) => !!g.course);
+    const unassignedRows = rows.filter((g) => !g.course);
     const complete = hasStats && rows.every((g) => g.complete);
-    return { rows, points, complete,
+    const assignedComplete = hasStats && assignedRows.length > 0 && assignedRows.every((g) => g.complete);
+    return {
+      rows, assignedRows, unassignedRows, points, complete, assignedComplete,
       total: complete ? rows.reduce((n, g) => n + g.total, 0) : lessons.length,
-      done: complete ? rows.reduce((n, g) => n + g.done, 0) : lessons.filter((l) => l.done === true).length };
+      done: complete ? rows.reduce((n, g) => n + g.done, 0) : lessons.filter((l) => l.done === true).length,
+      assignedTotal: assignedComplete ? assignedRows.reduce((n, g) => n + g.total, 0) : lessons.filter((l) => !!l.course).length,
+      assignedDone: assignedComplete ? assignedRows.reduce((n, g) => n + g.done, 0) : lessons.filter((l) => !!l.course && l.done === true).length,
+      loadedCount: lessons.length,
+      loadedDone: lessons.filter((l) => l.done === true).length,
+    };
   }
   const rescheduleWeek = (w) => `${w?.week || "未定"} · ${w?.weekStart || "日期未定"}`;
   function rescheduleExpired(p) {
@@ -576,8 +692,8 @@
     if (!p || box.hidden) return;
     const conflict = p.state === "conflict";
     const expired = rescheduleExpired(p);
-    box.append(el("div", { class: "reschedule-head" }, el("div", {}, el("h3", {}, "進度重排待審"), el("span", { class: "muted" }, p.state === "pending" ? "待核准" : p.state)),
-      p.reason ? el("p", { class: "achievement-note" }, p.reason) : null));
+    box.append(el("div", { class: "reschedule-head" }, el("h3", {}, "進度重排待審"), el("span", { class: "muted" }, p.state === "pending" ? "待核准" : p.state)),
+      p.reason ? el("p", { class: "reschedule-note" }, p.reason) : null);
     const list = el("ul", { class: "reschedule-list" });
     for (const item of Array.isArray(p.items) ? p.items : []) {
       list.append(el("li", { class: "reschedule-item" }, el("strong", {}, item.title || item.id),
@@ -595,17 +711,17 @@
       if (Number.isFinite(minutes) && week) weekMinutes.set(week, (weekMinutes.get(week) || 0) + minutes);
     }
     const estimate = weekMinutes.size ? `本提案移入週分鐘估算：${[...weekMinutes].map(([w, m]) => `${w} ${m} 分鐘`).join("、")}。` : "";
-    box.append(list, el("p", { class: "achievement-note" }, `${estimate}僅為本提案原速移入估算，非全庫容量驗證；未知分鐘未當零。最晚 2027-03-15 那週保留；3 月 20 日考試日保留。同課程保序，不假設跨課程前置。`),
-      el("p", { class: "achievement-note" }, "核准前會重讀比對；Notion 不支援原子條件更新，仍有極短人工同改競態風險。"));
+    box.append(list, el("p", { class: "reschedule-note" }, `${estimate}未知分鐘未當零；核准前會重讀比對（Notion 不支援原子條件更新）。`));
     if (conflict) box.append(el("p", { class: "reschedule-conflict", role: "alert" }, "排程已有衝突，已停止核准；請重新載入最新提案。"));
-    else if (p.state === "applying") box.append(el("p", { class: "achievement-note" }, "套用結果未知，已停止自動重送，需核對。"));
+    else if (p.state === "applying") box.append(el("p", { class: "reschedule-note" }, "套用結果未知，已停止自動重送，需核對。"));
     else if (expired) box.append(el("p", { class: "reschedule-conflict", role: "alert" }, "提案已過期，禁止核准；請重新載入最新提案。"));
     else {
       const n = Array.isArray(p.items) ? p.items.length : 0;
-      const b = el("button", { class: "primary reschedule-approve", type: "button", disabled: rescheduleApproving || p.state !== "pending" || expired,
+      const b = el("button", { class: "ghost reschedule-approve", type: "button", disabled: rescheduleApproving || p.state !== "pending" || expired,
         onclick: () => approveReschedule() }, rescheduleApproving ? "核准中…" : `核准這 ${n} 堂週次調整`);
       box.append(b);
     }
+    syncCourseSettingsBadge();
   }
   const rescheduleValue = (payload) => payload && Object.prototype.hasOwnProperty.call(payload, "proposal") ? payload.proposal : payload;
   async function loadReschedule() {
@@ -668,102 +784,115 @@
       el("button", { class: "ghost", type: "button", disabled: blocked || pendingLessonWrites.has(lesson.id),
         "aria-label": `標記課次完成：${lesson.title}`, onclick: () => toggleLesson(lesson) }, pendingLessonWrites.has(lesson.id) ? "儲存中…" : "標記完成"));
   }
-  // UI preferences only; never change task/lesson data or XP calculation.
-  const achievementCollapsed = new Map();
-  let courseSelectionOpen = false;
-  function achievementPanel(kind, title, ...content) {
-    const key = `sd-achievement-${kind}-collapsed`;
-    if (!achievementCollapsed.has(kind)) {
-      let collapsed = false;
-      try { collapsed = localStorage.getItem(key) === "true"; } catch (_) { /* Session-only fallback. */ }
-      achievementCollapsed.set(kind, collapsed);
-    }
-    const body = el("div", { id: `achievement-${kind}-content`, class: "achievement-panel-content" }, ...content);
-    body.hidden = achievementCollapsed.get(kind);
-    const button = el("button", { id: `achievement-${kind}-toggle`, type: "button", class: "achievement-toggle",
-      "aria-expanded": String(!body.hidden), "aria-controls": `achievement-${kind}-content`, onclick: () => {
-        body.hidden = !body.hidden;
-        achievementCollapsed.set(kind, body.hidden);
-        button.setAttribute("aria-expanded", String(!body.hidden));
-        try { localStorage.setItem(key, String(body.hidden)); } catch (_) { /* Session-only fallback. */ }
-      } }, title, el("span", { class: "achievement-chevron", "aria-hidden": "true" }, "⌄"));
-    return el("section", { class: "achievement-panel", "aria-labelledby": `achievement-${kind}-toggle` },
-      el("h3", {}, button), body);
+  function syncCourseSettingsBadge() {
+    const dot = $("course-settings-dot");
+    if (!dot) return;
+    const hasPendingReschedule = !!(rescheduleProposal && !["applied", "superseded"].includes(rescheduleProposal.state));
+    const hasUnassigned = (state.lessons || []).some((l) => !l.course) || (state.courseStats || []).some((g) => !g.course);
+    const hasSkipped = !$("skipped-wrap")?.hidden;
+    dot.hidden = !(hasPendingReschedule || hasUnassigned || hasSkipped);
   }
+
+  let courseSelectionOpen = false;
   function renderCourseSelection() {
     const courses = courseSelectionData();
     const content = el("div", { id: "course-selection-content" });
     content.hidden = !courseSelectionOpen;
-    const button = el("button", { id: "course-selection-toggle", type: "button", class: "primary course-selection-button",
+    const button = el("button", { id: "course-selection-toggle", type: "button", class: "ghost course-selection-button",
       "aria-expanded": String(courseSelectionOpen), "aria-controls": "course-selection-content", onclick: () => {
         courseSelectionOpen = !courseSelectionOpen;
         content.hidden = !courseSelectionOpen;
         button.setAttribute("aria-expanded", String(courseSelectionOpen));
       } }, "選擇課程去完成");
     const box = el("div", { class: "course-selection" }, button, content);
-    if (courses.tasks.length) content.append(el("h3", {}, "課程任務"), el("ul", { class: "list" }, courses.tasks.map(taskItem)));
+    if (courses.tasks.length) content.append(el("h3", {}, "課程任務"), el("ul", { class: "list" }, courses.tasks.map((t) => taskItem(t))));
     if (courses.lessons.length) content.append(el("h3", {}, "課次"), el("ul", { class: "list" }, courses.lessons.map(lessonChoiceItem)));
-    if (!courses.tasks.length && !courses.lessons.length) content.append(el("p", { class: "achievement-status", role: "status" }, courses.status));
+    if (!courses.tasks.length && !courses.lessons.length) content.append(el("p", { class: "progress-status", role: "status" }, courses.status));
     return box;
   }
 
   function renderLessons() {
     const focused = document.activeElement;
     const restoreFocus = focused?.closest?.("#achievement-summary")
-      ? focused.id || (focused.closest(".course-selection") ? "course-selection-toggle"
-        : focused.closest("#achievement-course-content") ? "achievement-course-toggle" : "achievement-xp-toggle") : null;
-    const data = achievementData(), { points } = data;
+      ? focused.id || (focused.closest(".course-selection") ? "course-selection-toggle" : null) : null;
+    const data = achievementData();
     const verified = xpVerified && state.today === taipeiNow().date;
-    const status = DEMO ? "示範資料，不代表真實成就" : !verified ? "資料未驗證；如有數字，僅為上次載入內容" : `資料日期 ${state.today} · 依已載入狀態計算`;
-    $("lesson-count").textContent = "";
-    $("xp-total").textContent = "";
-    const metric = (label, value) => el("div", { class: "achievement-metric" }, el("span", { class: "muted" }, label), el("strong", {}, value));
-    const pct = data.total ? Math.round(data.done / data.total * 100) : null;
-    const progressMetric = metric(data.complete ? "已完成／總課次 · 課程進度" : "已載入課次與進度（非全部）",
-      `${data.done}／${data.total} 堂 · ${pct === null ? "無資料" : pct + "%"}`);
-    const xpMetric = metric("今日任務已得 XP", DEMO ? "示範不計分" : verified ? `${points.total} XP` : "未驗證");
-    xpMetric.append(el("span", { class: "muted" }, `其中未指派課程：${DEMO ? "示範不計分" : verified ? formatPoints(points.unassignedRaw) + " XP" : "未驗證"}`));
-    const courses = courseSelectionData();
-    const notes = el("details", {}, el("summary", { id: "achievement-explanation-toggle" }, "資料狀態與說明"));
-    notes.append(...[
-      el("p", { class: "achievement-status", role: "status" }, status),
-      !courses.tasks.length && !courses.lessons.length ? el("p", { class: "achievement-status", role: "status" }, courses.status) : null,
-      el("p", { class: "achievement-note" }, "今日 XP 僅依日期為今天的已完成學習任務重算，不是歷史累積總分；資料未提供完成時間，無法驗證實際入帳日。課次完成與任務 XP 分開計算。"),
-      el("p", { class: "achievement-note" }, "課次明細只顯示台北時間今日已完成且有完成日期的課次；歷史完成仍計入課程總進度。未完成項目請用下方獨立選課入口。"),
-      el("p", { class: "achievement-note" }, "選課補做優先；只列已載入的未完成任務與現階段課次。課次完成不等於任務 XP，前置與略過限制照常。"),
-      !data.complete ? el("p", { class: "achievement-note" }, "完整課程統計缺失或不完整；只列已載入課次，不推算全部堂數。") : null,
-      points.unscoredTasks ? el("p", { class: "achievement-note" }, `${points.unscoredTasks} 筆已完成學習任務缺估時或難度，未計分。`) : null,
-      points.undatedTasks ? el("p", { class: "achievement-note" }, `${points.undatedTasks} 筆已完成學習任務日期不屬於今天或未提供日期／完成時間，未納今日 XP。`) : null,
-      pendingTaskWrites.size ? el("p", { class: "achievement-note" }, "任務更新中，XP 暫依畫面狀態顯示，尚待儲存確認。") : null].filter(Boolean));
-    const lessonList = $("lessons"), rules = $("achievement-xp-rules");
-    $("achievement-summary").replaceChildren(
-      el("div", { class: "achievement-metrics" },
-        achievementPanel("course", "課程與進度", progressMetric, notes, lessonList),
-        achievementPanel("xp", "今日 XP", xpMetric, rules)), renderCourseSelection());
+    const assignedPct = data.assignedComplete && data.assignedTotal ? Math.round(data.assignedDone / data.assignedTotal * 100) : null;
+    const countNode = $("lesson-count");
+    if (countNode) {
+      if (data.assignedComplete && data.assignedTotal) {
+        countNode.textContent = `已完成 ${data.assignedDone} / ${data.assignedTotal} 堂 · ${assignedPct}%`;
+      } else {
+        const doneCount = data.assignedRows.length ? data.assignedDone : data.done;
+        countNode.textContent = doneCount > 0 ? `已完成 ${doneCount} 堂` : "";
+      }
+    }
+    const trackNode = $("progress-track");
+    if (trackNode) {
+      trackNode.hidden = assignedPct === null;
+      trackNode.replaceChildren(...(assignedPct !== null
+        ? [el("div", { class: "prog-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(assignedPct), "aria-label": "總課程進度" },
+            el("i", { style: `width:${assignedPct}%` }))]
+        : []));
+    }
+    const statusText = DEMO ? ""
+      : !verified ? "資料未驗證，請重新載入"
+      : (pendingTaskWrites.size || pendingLessonWrites.size) ? "儲存確認中…"
+      : "";
+    const summaryItems = [renderCourseSelection()];
+    if (statusText) summaryItems.push(el("p", { class: "progress-status", role: "status" }, statusText));
+    $("achievement-summary").replaceChildren(...summaryItems);
+
     const rows = [];
-    for (const g of data.rows) {
-      const progress = g.complete ? `${g.done}/${g.total} 堂 · ${g.pct === null ? "無課次" : g.pct + "%"}` : `已載入 ${g.done}/${g.total} 堂 · 全課進度未驗證`;
-      const xp = DEMO ? "示範不計分" : verified ? `${formatPoints(g.points)} XP` : "XP 未驗證";
+    for (const g of data.assignedRows) {
+      const progress = g.complete
+        ? `${g.done}/${g.total} 堂 · ${g.pct === null ? "—" : g.pct + "%"}`
+        : `已完成 ${g.done} 堂`;
       const subjects = Array.isArray(g.subjects) && g.subjects.length ? g.subjects : g.subject ? [g.subject] : [];
-      const subjectLabel = subjects.length ? [...new Set(subjects)].join("／") : "科目未提供";
+      const subjectLabel = subjects.length ? [...new Set(subjects)].join("／") : "";
       rows.push(el("li", { class: "lv-head" },
-        el("div", { class: "lv-top" }, el("span", { class: "lv-name" }, g.name), el("span", { class: "lv-tag" }, subjectLabel)),
-        el("div", { class: "achievement-course-stat" }, progress, el("span", {}, `今日 ${xp}`)),
+        el("div", { class: "lv-top" },
+          el("span", { class: "lv-title" }, el("span", { class: "lv-name" }, g.name), subjectLabel ? el("span", { class: "lv-tag" }, subjectLabel) : null),
+          el("span", { class: "lv-stat" }, progress)),
         g.complete && g.pct !== null ? el("div", { class: "lv-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(g.pct), "aria-label": `${g.name}課程完成度` }, el("i", { style: `width:${g.pct}%` })) : null));
-      if (g.unscheduled > 0) rows.push(el("li", { class: "lv-upcoming muted" }, `${g.unscheduled} 堂尚未排週次`));
-      if (g.nextUpcoming) rows.push(el("li", { class: "lv-upcoming muted" }, `下一堂：${g.nextUpcoming.weekStart} · ${g.nextUpcoming.title}`));
-      if (!g.items.length) rows.push(el("li", { class: "lv-upcoming muted" }, "今日尚無已完成課次"));
+      if (g.unscheduled > 0) rows.push(el("li", { class: "lv-upcoming" }, `${g.unscheduled} 堂尚未排週次`));
+      if (g.nextUpcoming) rows.push(el("li", { class: "lv-upcoming" }, `下一堂：${g.nextUpcoming.weekStart} · ${g.nextUpcoming.title}`));
       for (const l of g.items) rows.push(el("li", { class: "item lesson" + (l.done ? " done" : "") },
         el("button", { class: "chk", role: "checkbox", "aria-checked": String(l.done), "aria-label": l.done ? "取消完成" : "標記完成", disabled: pendingLessonWrites.has(l.id), onclick: () => toggleLesson(l) }),
         el("div", { class: "t" }, l.title, el("div", { class: "meta" }, [l.subject, l.minutes ? `${l.minutes} 分` : null, l.due ? "該複習" : null].filter(Boolean).join("　")))));
     }
-    $("lessons").replaceChildren(...(rows.length ? rows : [el("li", { class: "empty" }, "目前沒有課程進度資料")]));
+    $("lessons").replaceChildren(...(rows.length ? rows : [el("li", { class: "empty" }, "尚無已設定課程，可點右上角「設定」查看")]));
+
+    // Populate Course Settings dialog with loaded stats, exam-date source, and unassigned courses.
+    const metaBox = $("course-settings-meta");
+    if (metaBox) {
+      const exam = examCalendar();
+      const lines = [];
+      if (exam) lines.push(el("p", { class: "settings-line" }, `筆試日期基準：${exam.date}（考試週 ${exam.examWeekStart} 起）`));
+      lines.push(el("p", { class: "settings-line" }, `本次已載入課次明細：${data.loadedCount} 堂（其中已完成 ${data.loadedDone} 堂；「已載入」不等於總堂數）。`));
+      if (!data.assignedComplete) lines.push(el("p", { class: "settings-line" }, "尚未取得完整全課統計，首頁僅顯示已確認的實際完成堂數。"));
+      metaBox.replaceChildren(...lines);
+    }
+    const unassignedWrap = $("unassigned-wrap");
+    const unassignedList = $("unassigned-lessons");
+    if (unassignedWrap && unassignedList) {
+      const uRows = [];
+      for (const g of data.unassignedRows) {
+        uRows.push(el("li", { class: "lv-head" },
+          el("div", { class: "lv-top" },
+            el("span", { class: "lv-name" }, g.name),
+            el("span", { class: "lv-stat" }, `已載入 ${g.done}/${g.total} 堂`))));
+      }
+      unassignedWrap.hidden = !uRows.length;
+      unassignedList.replaceChildren(...uRows);
+    }
+    syncCourseSettingsBadge();
     if (restoreFocus) $(restoreFocus)?.focus();
   }
 
   function renderAll() {
     { const dt = state.today || taipeiNow().date, wd = String(taipeiNow().wd || ""), w1 = ({Mon:"一",Tue:"二",Wed:"三",Thu:"四",Fri:"五",Sat:"六",Sun:"日"})[wd.slice(0, 3)] || wd.replace("星期", "").replace("週", "").slice(0, 1); $("date").replaceChildren(Object.assign(document.createElement("span"), { className: "dl", textContent: `${dt}　${wd}` }), Object.assign(document.createElement("span"), { className: "ds", textContent: `${dt.slice(5).replace("-", "/")} 週${w1}` })); }
-    renderNow(); renderTasks(); renderReschedule(); renderLessons();
+    renderCountdown(); renderNow(); renderTasks(); renderReschedule(); renderLessons();
   }
 
   // ---------- actions (optimistic) ----------
@@ -809,7 +938,7 @@
     const submit = $("connection-submit");
     let attempt;
 
-    $("reset-key").onclick = (event) => { event.preventDefault(); openConnection(); };
+    $("reset-key").onclick = (event) => { event.preventDefault(); $("course-settings-dialog")?.close(); openConnection(); };
     $("connection-cancel").onclick = () => dialog.close();
     dialog.addEventListener("close", () => {
       attempt?.abort();
@@ -950,45 +1079,10 @@
     }
   }
 
-  function initDesktopNoteToggle() {
-    const media = matchMedia("(min-width:900px) and (min-height:560px)");
-    const card = document.querySelector(".note-card");
-    const heading = card.querySelector("h2");
-    const content = card.querySelector(".note-content");
-    if (!content) return;
-    const original = [...heading.childNodes];
-    const storageKey = "sd-desktop-note-collapsed";
-    let collapsed = false;
-    try { collapsed = localStorage.getItem(storageKey) === "true"; } catch (_) { /* Session-only fallback. */ }
-    const toggle = el("button", { type: "button", class: "desktop-card-toggle",
-      "aria-controls": "note-card-content save-note", onclick: () => {
-        collapsed = !collapsed;
-        try { localStorage.setItem(storageKey, String(collapsed)); } catch (_) { /* Session-only fallback. */ }
-        sync();
-      },
-    });
-    function sync() {
-      card.classList.toggle("desktop-collapsed", media.matches && collapsed);
-      if (media.matches) {
-        content.id = "note-card-content";
-        if (!heading.contains(toggle)) {
-          toggle.replaceChildren(...original);
-          heading.replaceChildren(toggle);
-        }
-        toggle.setAttribute("aria-expanded", String(!collapsed));
-      } else {
-        if (heading.contains(toggle)) heading.replaceChildren(...original);
-        content.removeAttribute("id");
-      }
-    }
-    sync();
-    media.addEventListener("change", sync);
-  }
   // ---------- init ----------
   function init() {
-    initDesktopNoteToggle();
     $("n-subject").append(...C.SUBJECTS.map((s) => el("option", { value: s }, s)));
-    $("mode").textContent = DEMO ? "示範模式" : "";
+    $("mode").textContent = DEMO ? "示範模式" : localStorage.getItem("appKey") ? "已連線" : "尚未連線";
     const taskDetailDialog = $("task-detail-dialog");
     $("task-detail-close").onclick = () => taskDetailDialog.close();
     taskDetailDialog.addEventListener("click", (e) => { if (e.target === taskDetailDialog) taskDetailDialog.close(); });
@@ -996,12 +1090,17 @@
       const trigger = taskDetailReturnFocus; taskDetailReturnFocus = null;
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     });
-    (function () {
-      const el2 = $("countdown"); if (!el2 || !C.EXAM_DATE) return;
-      const d = new Date(C.EXAM_DATE + "T00:00:00"), n = new Date(); n.setHours(0, 0, 0, 0);
-      const days = Math.round((d - n) / 86400000);
-      el2.replaceChildren(...(days > 0 ? [Object.assign(document.createElement("span"), { className: "dl", textContent: `　倒數 ${days} 天` }), Object.assign(document.createElement("span"), { className: "ds", textContent: `${days} 天` })] : days === 0 ? [document.createTextNode("今天考試")] : []));
-    })();
+    renderCountdown();
+    const noteDialog = $("note-dialog");
+    const openNote = () => { if (noteDialog && !noteDialog.open) { noteDialog.showModal(); $("n-points")?.focus(); } };
+    if ($("open-note-btn")) $("open-note-btn").onclick = openNote;
+    if ($("tab-note-btn")) $("tab-note-btn").onclick = openNote;
+    if ($("note-close")) $("note-close").onclick = () => noteDialog?.close();
+    noteDialog?.addEventListener("click", (e) => { if (e.target === noteDialog) noteDialog.close(); });
+    const settingsDialog = $("course-settings-dialog");
+    if ($("open-settings-btn")) $("open-settings-btn").onclick = () => { if (settingsDialog && !settingsDialog.open) settingsDialog.showModal(); };
+    if ($("course-settings-close")) $("course-settings-close").onclick = () => settingsDialog?.close();
+    settingsDialog?.addEventListener("click", (e) => { if (e.target === settingsDialog) settingsDialog.close(); });
     
     ankiBadge();
     $("anki-link").addEventListener("click", (e) => {
@@ -1036,7 +1135,11 @@
       delete nd.items;
     })();
     nd.cur = nd.cur || [];
-    const ndSave = () => { try { localStorage.setItem("sd-note-draft", JSON.stringify({ title: $("n-title").value, subject: $("n-subject").value, pages: nd.pages, cur: nd.cur })); } catch (e) { toast("草稿太大，請減少照片"); } };
+    const syncNoteDraftDot = () => {
+      const dot = $("note-draft-dot");
+      if (dot) dot.hidden = !(nd.pages.length || nd.cur.length || $("n-title").value.trim() || $("n-points").value.trim());
+    };
+    const ndSave = () => { syncNoteDraftDot(); try { localStorage.setItem("sd-note-draft", JSON.stringify({ title: $("n-title").value, subject: $("n-subject").value, pages: nd.pages, cur: nd.cur })); } catch (e) { toast("草稿太大，請減少照片"); } };
     const fit = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
     function ndRender() {
       const thumbs = (imgs) => imgs.length ? el("div", { class: "n-th" }, ...imgs.map((d) => el("span", { class: "n-ti" }, el("img", { src: d, alt: "" })))) : "";
@@ -1051,10 +1154,10 @@
     }
     if (nd.title) $("n-title").value = nd.title; if (nd.subject) $("n-subject").value = nd.subject;
     ["n-title", "n-subject"].forEach((id) => $(id).addEventListener("input", ndSave));
-    ndRender();
+    ndRender(); syncNoteDraftDot();
     const grow = () => { const t = $("n-points"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, Math.round(innerHeight * 0.6)) + "px"; };
     const ndCommitCurrentPage = () => { const v = $("n-points").value.trim(); if (!v && !nd.cur.length) return false; nd.pages.push({ v, imgs: nd.cur }); nd.cur = []; $("n-points").value = ""; grow(); ndSave(); ndRender(); return true; };
-    $("n-points").addEventListener("input", grow);
+    $("n-points").addEventListener("input", () => { grow(); syncNoteDraftDot(); });
     $("n-photo").onclick = () => $("n-file").click();
     const shrink = (file) => new Promise((res, rej) => {
       const img = new Image(), u = URL.createObjectURL(file);
@@ -1077,6 +1180,7 @@
       const title = $("n-title").value.trim() || (texts[0] || "照片筆記").split("\n")[0].slice(0, 30);
       await api("/api/note", { title, subject: $("n-subject").value, points: texts.join("\n"), pages });
       nd.pages = []; nd.cur = []; $("n-title").value = ""; ndSave(); ndRender();
+      if (noteDialog?.open) noteDialog.close();
     }, "筆記已送出");
 
     // ---------- focus timer ----------
@@ -1085,72 +1189,20 @@
     const fmtHM = (s) => `${Math.floor(s / 3600)}時${String(Math.floor(s / 60) % 60).padStart(2, "0")}分`;
     const fmtFull = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 86400)}天 ${Math.floor(s / 3600) % 24}時 ${Math.floor(s / 60) % 60}分 ${s % 60}秒`; };
 
-    const FC_ICON_ART = {
-      idle: `<g>
-        <path d="M3.5 5.5a2 2 0 0 1 2-2h10.6v17H5.5a2 2 0 0 1-2-2v-13Z"/>
-        <path d="M7.2 3.5v17M10 8h3.5M10 11.2h3.5"/>
-        <path d="M19 5.2 22.2 5.5 21.3 17l-1.7 2-1.2-2.2L19 5.2Z"/>
-        <path d="m18.8 7.5 3.2.3M19.6 16.2l1.8.2"/>
-        <rect x="19.8" y="21" width="5" height="2.6" rx=".8"/>
-        <path class="fc-glint" d="M20.6 21.8h3.4"/>
-      </g>`,
-      "英文": `<g>
-        <path d="M4.2 4.5h15.6a2 2 0 0 1 2 2v9.3a2 2 0 0 1-2 2h-8l-5.2 3v-3H4.2a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z"/>
-        <path d="m8.1 14 2.6-7 2.6 7M9 11.8h3.3"/>
-        <path class="fc-glint" d="M17.2 7.5h1.4"/>
-      </g>`,
-      "化學": `<g>
-        <path d="M9 3.5h6M10.5 3.5v6.2l-5.1 8.2A2.1 2.1 0 0 0 7.2 21h9.6a2.1 2.1 0 0 0 1.8-3.1l-5.1-8.2V3.5"/>
-        <path d="M7.2 16.2h9.6"/>
-        <circle cx="10" cy="14.2" r=".7"/><circle cx="14.4" cy="12.7" r=".55"/>
-        <path class="fc-glint" d="M16.4 15.2h.8"/>
-      </g>`,
-      "生物": `<g>
-        <path d="M21 4.2C12.8 4.2 6 7.5 6 13.1c0 3.1 2.2 5.2 5.2 5.2C16.8 18.3 20.6 11.7 21 4.2Z"/>
-        <path d="M4 21c4.1-5.7 8.3-9.1 15.2-13.5M9.1 15.2l-.4-3.1M13.3 11.7l.2-3M14.7 13.6l3 .4"/>
-        <path class="fc-glint" d="M18.4 6.4 19.6 5.8"/>
-      </g>`,
-      "物理": `<g>
-        <ellipse cx="12" cy="12" rx="9.2" ry="3.6" transform="rotate(-30 12 12)"/>
-        <ellipse cx="12" cy="12" rx="9.2" ry="3.6" transform="rotate(30 12 12)"/>
-        <ellipse cx="12" cy="12" rx="9.2" ry="3.6" transform="rotate(90 12 12)"/>
-        <circle cx="12" cy="12" r="1.55" fill="currentColor"/>
-        <circle class="fc-glint" cx="19.1" cy="8.1" r=".8"/>
-      </g>`,
-      "生化": `<g>
-        <path d="M7 3.5c7 4.3 7 12.7 0 17M17 3.5c-7 4.3-7 12.7 0 17"/>
-        <path d="M8.2 5.1h7.6M6.9 8.2h10.2M6.5 12h11M6.9 15.8h10.2M8.2 18.9h7.6"/>
-        <path class="fc-glint" d="M16.8 5.4 18 4.7"/>
-      </g>`,
-      "Anki": `<g>
-        <rect x="4" y="5.5" width="12" height="16" rx="2"/><rect x="8" y="3" width="12" height="16" rx="2"/>
-        <path d="M11 8h5M11 11h5M7 10v7M7 19h5"/>
-        <path class="fc-glint" d="M16.5 5h1.4"/>
-      </g>`,
-      "其他": `<g>
-        <circle cx="12" cy="12" r="8.6"/><path d="M12 7v5l3.2 2"/>
-        <path class="fc-glint" d="M6.5 6.5 7.5 5.7"/>
-      </g>`
-    };
     let fcVisualSubject = null;
+    let lastRenderedFocusSubject = null;
     function fcUpdateVisual(subject) {
       const label = subject || "";
       if (label === fcVisualSubject) return;
       fcVisualSubject = label;
-      const known = Object.prototype.hasOwnProperty.call(FC_ICON_ART, label);
-      const iconKey = known ? label : (label ? "其他" : "idle");
-      $("fc-subject-icon").innerHTML = FC_ICON_ART[iconKey];
-      $("fc-heading").textContent = label || "열품타";
-      $("fc-heading").setAttribute("lang", label ? "zh-Hant" : "ko");
-      const heading = $("fc-heading-wrap");
-      if (label) heading.dataset.subject = iconKey;
-      else delete heading.dataset.subject;
+      $("fc-heading").textContent = label || "今日專注";
     }
     const segSec = () => { const a = fc.st?.active; if (!a) return 0; const st0 = fc.anchor && fc.anchor.id === a.id && a.acc < 5 ? fc.anchor.start : a.start; return Math.max(0, a.acc + (a.status === "進行中" && st0 ? (Date.now() + fc.off - st0) / 1000 : 0)); };
     const totalSec = () => (fc.st?.todayDoneSec || 0) + segSec();
     function fcRender() {
       const a = fc.st?.active, running = a?.status === "進行中";
       const selected = a?.subject;
+      const activeSubj = a ? (selected || "其他") : null;
       fcUpdateVisual(selected);
       const choosing = !!fc.pickerOpen && !a;
       const main = $("fc-main"), picker = $("fc-subj");
@@ -1162,24 +1214,32 @@
       const t = a ? segSec() : totalSec();
       $("focus").classList.toggle("is-running", !!running);
       $("fc-time").textContent = fmtHMS(t);
-      $("fc-time").classList.toggle("run", !!running);
+      const hint = $("fc-hint");
+      if (hint) hint.textContent = a ? "計時中 · 點此結束" : choosing ? "選擇科目開始" : "點此自選科目";
       document.querySelectorAll("#fc-subj button").forEach((b) => {
         const k = b.dataset.s;
         b.hidden = !choosing;
-        b.classList.toggle("on", false);
-        b.classList.toggle("run", false);
         b.setAttribute("aria-pressed", "false");
         b.title = `${k}，開始新的計時段`;
         b.setAttribute("aria-label", `${k}，開始新的計時段`);
       });
-      const assigned = (state.tasks || []).filter((x) => x.source === "今日" && !x.skipped).length;
-      const goalH = Math.min(10, Math.max(3, 3 + assigned * 0.5)), pct = Math.round(totalSec() / (goalH * 3600) * 100);
-      $("fc-prog-i").style.width = Math.min(100, pct) + "%"; $("fc-prog-i").parentNode.classList.toggle("over", pct > 100);
-      $("fc-goal-t").textContent = `目標 ${goalH} 時　${pct}%`;
-      $("fc-goal").hidden = !!a;
-      main.setAttribute("aria-label", a ? `${selected || "專注"}；本段時間 ${fmtHMS(t)}；點擊結束計時` : choosing ? `今日總時間 ${fmtHMS(t)}；請選擇科目開始計時` : `열품타；今日總時間 ${fmtHMS(t)}；點擊選擇科目`);
+      main.setAttribute("aria-label", a ? `${selected || "專注"}；本段時間 ${fmtHMS(t)}；點擊結束計時` : choosing ? `今日總時間 ${fmtHMS(t)}；請選擇科目開始計時` : `專注；今日總時間 ${fmtHMS(t)}；點擊選擇科目`);
       document.title = running ? `${fmtHMS(t)} 專注 ${a.subject || "其他"}` : "清大後醫";
+      const focusKey = `${activeSubj || ""}|${fc.busy ? 1 : 0}`;
+      if (focusKey !== lastRenderedFocusSubject) {
+        lastRenderedFocusSubject = focusKey;
+        if (state.today) renderTasks();
+      }
     }
+    focusApi = {
+      activeSubject: () => fc.st?.active ? (fc.st.active.subject || "其他") : null,
+      isBusy: () => fc.busy,
+      startForSubject: (subject) => {
+        const target = (C.SUBJECTS || []).includes(subject) ? subject : "其他";
+        fcAct({ action: fc.st?.active ? "switch" : "start", subject: target });
+      },
+      stop: () => { if (fc.st?.active) fcAct({ action: "stop" }); },
+    };
     async function fcLoad() {
       if (fc.busy) return;
       try {
@@ -1307,14 +1367,6 @@
     $("fc-hist").onclick = () => { fcHistory(); $("fc-dialog").showModal(); };
     $("fc-close").onclick = () => $("fc-dialog").close();
     $("fc-dialog").addEventListener("click", (e) => { if (e.target === $("fc-dialog")) $("fc-dialog").close(); });
-    // mobile: lock scrolling when a tab's content fits; otherwise let it scroll and bounce back
-    const lockFit = () => document.querySelectorAll("main [data-tab=notes]").forEach((n) => { if (!n.offsetHeight) return; n.style.overflowY = n.scrollHeight > n.clientHeight + 1 ? "auto" : "hidden"; });
-    new ResizeObserver(lockFit).observe(document.querySelector("main"));
-    new MutationObserver(lockFit).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
-    addEventListener("resize", lockFit); setInterval(lockFit, 1500);
-    const fcMq = matchMedia("(min-width:900px) and (min-height:560px)");
-    const fcPlace = () => { const f = $("focus"); if (fcMq.matches) document.querySelector(".top > div").after(f); else $("now").after(f); };
-    fcPlace(); fcMq.addEventListener("change", fcPlace);
     fcLoad(); setInterval(fcRender, 1000); setInterval(fcLoad, 8000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) fcLoad(); });
     // V2 is explicitly opt-in and observes the existing rendered task/focus UI.

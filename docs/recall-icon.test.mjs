@@ -21,11 +21,9 @@ test("transparent currentColor silhouette preserves accessible disabled/no-href 
   assert.doesNotMatch(link, /<image\b|<rect\b|<span\b|style=|#[0-9a-f]{3,8}/i);
 });
 
-test("dashboard changes preserve header branding and Recall Room assets", () => {
-  const header = text => text.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
-  assert.equal(header(html), header(baseline("index.html")));
+test("dashboard changes preserve Recall Room shortcut silhouette and assets", () => {
   assert.equal(link, baseline("index.html").match(shortcut)[0]);
-  for (const file of [ "config.js", "recall-room.css", "recall-room.js", "recall/index.html", "recall/auth-ui.js", "manifest.webmanifest", "icons/recall-hippocampus-256.png"]) {
+  for (const file of [ "recall/index.html", "recall/auth-ui.js", "manifest.webmanifest", "icons/recall-hippocampus-256.png"]) {
     const fileBase = file === "recall/index.html" ? recallPageBase : base;
     const previous = execFileSync("git", ["show", `${fileBase}:docs/${file}`], { cwd: new URL("..", import.meta.url) });
     assert.deepEqual(readFileSync(new URL(file, import.meta.url)), previous, file);
@@ -33,17 +31,17 @@ test("dashboard changes preserve header branding and Recall Room assets", () => 
 });
 
 test("PWA scopes legacy cleanup and updates asset versions, preserving the remaining shell", () => {
-  const upgrade = text => text.replace('"sd-v133"', '"sd-v142"').replace('style.css?v=123', 'style.css?v=127').replace('app.js?v=119', 'app.js?v=127')
+  const upgrade = text => text.replace('"sd-v133"', '"sd-v143"').replace('style.css?v=123', 'style.css?v=128').replace('app.js?v=119', 'app.js?v=128')
+    .replace('config.js?v=90', 'config.js?v=91').replace('recall-room.js?v=1', 'recall-room.js?v=2')
     .replace('ks.filter((k) => k !== CACHE)', 'ks.filter((k) => /^sd-v\\d+$/.test(k) && k !== CACHE)');
-  assert.match(sw, /^const CACHE = "sd-v142";$/m);
+  assert.match(sw, /^const CACHE = "sd-v143";$/m);
   // The fetch policy intentionally changes; asset ownership and shell content must not.
   const shell = JSON.parse(sw.match(/^const SHELL = (\[[^\n]+\]);$/m)[1]);
   assert.equal(new Set(shell).size, shell.length);
   assert.ok(shell.includes("index.html"));
-  // The opt-in module and stylesheet are extra static shell assets,
-  // not part of the historical Recall Room asset snapshot.
-  const expected = JSON.parse(upgrade(baseline("sw.js")).match(/^const SHELL = (\[[^\n]+\]);$/m)[1]);
-  const appIndex = expected.indexOf("app.js?v=127");
+  const expected = JSON.parse(upgrade(baseline("sw.js")).match(/^const SHELL = (\[[^\n]+\]);$/m)[1])
+    .filter(entry => entry !== "recall-room.css?v=1");
+  const appIndex = expected.indexOf("app.js?v=128");
   assert.ok(appIndex >= 0);
   expected.splice(appIndex + 1, 0, "ui-live-v2.js", "ui-live-v2.css?v=1");
   assert.deepEqual(shell, expected);
@@ -60,15 +58,18 @@ if evidence: evidence.mkdir(parents=True, exist_ok=True)
 base = '3ae6925d2b2927f115fe22fc94e1127992d49bc1'
 legacy_sw = subprocess.check_output(['git','show',base+':docs/sw.js'])
 legacy_html = subprocess.check_output(['git','show',base+':docs/index.html']).decode()
+legacy_recall_css = subprocess.check_output(['git','show',base+':docs/recall-room.css'])
 legacy_svg = re.search(r'id="recall-room-shortcut"[^>]*>(<svg[\s\S]*?</svg>)',legacy_html).group(1)
 class Handler(http.server.SimpleHTTPRequestHandler):
     legacy = False
     def log_message(self, *_): pass
     def do_GET(self):
-        if self.path.split('?')[0] in ['/sw.js','/index.html','/'] and type(self).legacy:
-            is_sw = self.path.split('?')[0] == '/sw.js'
-            self.send_response(200); self.send_header('Content-Type','application/javascript' if is_sw else 'text/html')
-            self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(legacy_sw if is_sw else legacy_html.encode())
+        path = self.path.split('?')[0]
+        if path in ['/sw.js','/index.html','/','/recall-room.css'] and type(self).legacy:
+            ctype = 'application/javascript' if path == '/sw.js' else 'text/css' if path == '/recall-room.css' else 'text/html'
+            payload = legacy_sw if path == '/sw.js' else legacy_recall_css if path == '/recall-room.css' else legacy_html.encode()
+            self.send_response(200); self.send_header('Content-Type',ctype)
+            self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(payload)
         else: super().do_GET()
 server = http.server.ThreadingHTTPServer(('127.0.0.1',0), functools.partial(Handler,directory=str(root/'docs')))
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -188,10 +189,10 @@ with sync_playwright() as p:
     Handler.legacy = False
     page.evaluate('navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => true)')
     for attempt in range(100):
-        cached = page.evaluate("""async () => { const keys=await caches.keys(); const r=await caches.match('index.html',{cacheName:'sd-v142'}); return {keys,html:r?await r.text():''}; }""")
+        cached = page.evaluate("""async () => { const keys=await caches.keys(); const r=await caches.match('index.html',{cacheName:'sd-v143'}); return {keys,html:r?await r.text():''}; }""")
         if 'sd-v132' not in cached['keys'] and 'fill="currentColor" aria-hidden="true" focusable="false"' in cached['html']: break
         page.wait_for_timeout(100)
-    assert 'sd-v132' not in cached['keys'] and 'sd-v142' in cached['keys'], cached['keys']
+    assert 'sd-v132' not in cached['keys'] and 'sd-v143' in cached['keys'], cached['keys']
     assert 'recall-hippocampus-256.png' not in cached['html']
     assert 'sibling-pwa-v1' in cached['keys'], cached['keys']
     assert page.evaluate("async () => (await (await caches.open('sibling-pwa-v1')).match('sibling-marker')).text()") == 'preserve sibling data'
@@ -213,7 +214,7 @@ with sync_playwright() as p:
             if evidence: page.screenshot(path=str(evidence/f'{width}x{height}-offline-upgraded-{theme}.png'),animations='disabled')
     context.close(); browser.close()
 server.shutdown()
-report = {'status':'PASS','responsive_cases':results,'cache_upgrade':'sd-v132 -> sd-v142 PASS','sibling_cache_preserved':'PASS','offline_silhouette':'light/dark PASS'}
+report = {'status':'PASS','responsive_cases':results,'cache_upgrade':'sd-v132 -> sd-v143 PASS','sibling_cache_preserved':'PASS','offline_silhouette':'light/dark PASS'}
 if evidence: (evidence/'browser-results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print(json.dumps(report,ensure_ascii=False))
 `;

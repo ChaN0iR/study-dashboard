@@ -1,6 +1,7 @@
 // Frontend config. No secrets here.
 window.CONFIG = {
-  EXAM_DATE: "2027-03-20",
+  EXAM_DATE: "2027-03-13",
+  EXAM_NOTICE_URL: "https://adms.site.nthu.edu.tw/p/406-1207-318245,r6125.php?Lang=zh-tw",
   // 追溯已上過的堂數（系列名稱: 堂數）
   BASE_DONE: {},
   // 2026-10-15 從 Notion 我的課程取得的已完成堂（等級累計起點）

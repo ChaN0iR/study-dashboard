@@ -4,7 +4,7 @@
   const shortcut = document.getElementById("recall-room-shortcut");
   const links = [link, shortcut].filter(Boolean);
   const status = document.getElementById("recall-room-status");
-  if (!link) return;
+  if (!links.length) return;
   try {
     const base = localStorage.getItem("apiBase") || window.CONFIG?.API_BASE;
     const url = new URL(base);

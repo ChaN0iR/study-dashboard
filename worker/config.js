@@ -75,6 +75,7 @@ export const P = {
   },
 };
 
+export const EXAM_DATE = "2027-03-13";
 export const MOODS = ["很好", "不錯", "普通", "疲累", "低落"];
 export const SUBJECTS = ["化學", "物理", "生物", "生化", "英文"];
 export const STATUS_DONE = "完成";
