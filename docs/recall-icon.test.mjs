@@ -58,15 +58,18 @@ if evidence: evidence.mkdir(parents=True, exist_ok=True)
 base = '3ae6925d2b2927f115fe22fc94e1127992d49bc1'
 legacy_sw = subprocess.check_output(['git','show',base+':docs/sw.js'])
 legacy_html = subprocess.check_output(['git','show',base+':docs/index.html']).decode()
+legacy_recall_css = subprocess.check_output(['git','show',base+':docs/recall-room.css'])
 legacy_svg = re.search(r'id="recall-room-shortcut"[^>]*>(<svg[\s\S]*?</svg>)',legacy_html).group(1)
 class Handler(http.server.SimpleHTTPRequestHandler):
     legacy = False
     def log_message(self, *_): pass
     def do_GET(self):
-        if self.path.split('?')[0] in ['/sw.js','/index.html','/'] and type(self).legacy:
-            is_sw = self.path.split('?')[0] == '/sw.js'
-            self.send_response(200); self.send_header('Content-Type','application/javascript' if is_sw else 'text/html')
-            self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(legacy_sw if is_sw else legacy_html.encode())
+        path = self.path.split('?')[0]
+        if path in ['/sw.js','/index.html','/','/recall-room.css'] and type(self).legacy:
+            ctype = 'application/javascript' if path == '/sw.js' else 'text/css' if path == '/recall-room.css' else 'text/html'
+            payload = legacy_sw if path == '/sw.js' else legacy_recall_css if path == '/recall-room.css' else legacy_html.encode()
+            self.send_response(200); self.send_header('Content-Type',ctype)
+            self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(payload)
         else: super().do_GET()
 server = http.server.ThreadingHTTPServer(('127.0.0.1',0), functools.partial(Handler,directory=str(root/'docs')))
 threading.Thread(target=server.serve_forever,daemon=True).start()

@@ -791,9 +791,11 @@ textarea{resize:vertical}
 @media(max-width:899px){
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   .top{padding:max(14px,env(safe-area-inset-top)) 14px 8px;gap:6px}
-  .brand h1{font-size:18px;gap:6px}
+  .brand{flex:1 1 auto;min-width:0}
+  .brand h1{font-size:18px;gap:4px 6px;flex-wrap:wrap}
   .top .dl{display:none}
   .top .ds{display:inline}
+  .top #date{font-size:11px}
   .countdown{font-size:12px}
   .note-trigger{display:none}
   .top-right{gap:2px}
@@ -814,7 +816,8 @@ textarea{resize:vertical}
   .now-left{font-size:14px}
   .item.task-item.task-hero-item{flex-wrap:wrap;row-gap:10px}
   .item.task-item.task-hero-item .task-actions{width:100%;justify-content:flex-end}
-  .fc-time{font-size:26px}
+  .fc-main{gap:8px;padding:4px 6px 4px 2px}
+  .fc-time{font-size:24px}
   .fc-subj{gap:6px}
   .fc-subj button{min-height:42px}
 
@@ -856,10 +859,14 @@ textarea{resize:vertical}
 }
 
 @media(max-width:360px){
-  .top{padding-inline:10px;gap:4px}
+  .top{padding-inline:8px;gap:4px}
   .brand h1{font-size:16px}
-  .icon-btn{width:28px;height:28px}
-  .icon-btn svg{width:16px;height:16px}
+  .top #date{font-size:10px;letter-spacing:0}
+  .countdown{font-size:11px}
+  .top-right,.top-actions{gap:1px}
+  .icon-btn{width:27px;height:27px}
+  .icon-btn svg{width:15px;height:15px}
+  .fc-time{font-size:22px}
 }
 
 @media(prefers-reduced-motion:reduce){
